@@ -29,6 +29,7 @@ def test_ollama_sends_the_schema_and_reads_the_message() -> None:
     assert body["format"] == SCHEMA
     assert body["options"]["temperature"] == 0
     assert body["stream"] is False
+    assert body["think"] is False
 
 
 def test_openai_compatible_sends_a_json_schema_and_the_key() -> None:

@@ -24,6 +24,8 @@ class OllamaProvider:
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
             "format": schema,
             "stream": False,
+            # Thinking models would spend minutes reasoning before a JSON answer we validate.
+            "think": False,
             "options": {"temperature": 0, "num_predict": MAX_TOKENS},
         }
         data = _post(self.client, "/api/chat", body, {})

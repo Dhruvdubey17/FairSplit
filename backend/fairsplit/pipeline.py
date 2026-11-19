@@ -38,6 +38,7 @@ class Outcome:
     receipt: Receipt
     first: Receipt | None  # the answer before any retry, so the eval can score both
     retried: bool
+    first_ms: int = 0  # LLM time of the first attempt alone, for the no-retry latency
 
 
 def to_receipt(ex: Extraction, currency: str | None = None) -> Receipt:
@@ -104,6 +105,7 @@ class Pipeline:
         """OCR lines to a reconciled Receipt. Used directly by the eval with cached OCR."""
         start = time.perf_counter()
         first, raw, problem = self._attempt(user_prompt(lines), currency)
+        first_ms = _ms(start)
         best, retried = first, False
         if self.retry and (first is None or not _ok(first)):
             retried = True
@@ -119,7 +121,7 @@ class Pipeline:
             notes.append("Checked the receipt twice because the first reading did not add up")
         best.warnings = notes + best.warnings
         best.timings_ms = Timings(llm=_ms(start), total=_ms(start))
-        return Outcome(receipt=best, first=first, retried=retried)
+        return Outcome(receipt=best, first=first, retried=retried, first_ms=first_ms)
 
     def _attempt(self, user: str, currency: str | None) -> tuple[Receipt | None, str, str]:
         raw = ""

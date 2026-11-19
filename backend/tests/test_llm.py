@@ -58,3 +58,25 @@ def test_odd_replies_become_llm_errors() -> None:
 def test_provider_comes_from_settings() -> None:
     assert get_provider(Settings(llm_provider="ollama")).name == "ollama"
     assert get_provider(Settings(llm_provider="openai")).name == "openai"
+
+
+def test_rate_limits_wait_for_retry_after(monkeypatch: pytest.MonkeyPatch) -> None:
+    waits: list[float] = []
+    monkeypatch.setattr("fairsplit.llm.providers.time.sleep", waits.append)
+    replies = iter([429, 429, 200])
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        status = next(replies)
+        body = {"choices": [{"message": {"content": "{}"}}]} if status == 200 else {}
+        return httpx.Response(status, json=body, headers={"retry-after": "7"})
+
+    c = httpx.Client(base_url="https://free.example/v1/", transport=httpx.MockTransport(handle))
+    assert OpenAICompatibleProvider("u", "m", "k", 1.0, client=c).extract("s", "u", SCHEMA) == "{}"
+    assert waits == [7.0, 7.0]
+
+
+def test_rate_limits_give_up_eventually(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("fairsplit.llm.providers.time.sleep", lambda s: None)
+    c = client("https://free.example/v1/", {}, [], status=429)
+    with pytest.raises(LlmError, match="429"):
+        OpenAICompatibleProvider("u", "m", "k", 1.0, client=c).extract("s", "u", SCHEMA)

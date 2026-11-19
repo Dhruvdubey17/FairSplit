@@ -1,5 +1,6 @@
 """The two real providers. Both are plain HTTP calls, so no SDK is needed."""
 
+import time
 from typing import Any
 
 import httpx
@@ -7,6 +8,7 @@ import httpx
 from fairsplit.llm.base import LlmError
 
 MAX_TOKENS = 2048  # small models can loop on JSON forever without a cap
+RATE_LIMIT_TRIES = 4  # free hosted tiers answer 429 with a retry-after
 
 
 class OllamaProvider:
@@ -73,7 +75,11 @@ class OpenAICompatibleProvider:
 
 def _post(client: httpx.Client, path: str, body: dict[str, Any], headers: dict[str, str]) -> Any:
     try:
-        response = client.post(path, json=body, headers=headers)
+        for _ in range(RATE_LIMIT_TRIES):
+            response = client.post(path, json=body, headers=headers)
+            if response.status_code != 429:
+                break
+            time.sleep(min(float(response.headers.get("retry-after", 5)), 60))
         response.raise_for_status()
         return response.json()
     except httpx.HTTPError as e:

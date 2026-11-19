@@ -6,7 +6,7 @@ import pytest
 
 from fairsplit.llm import FakeProvider
 from fairsplit.ocr.base import Box, OcrLine
-from fairsplit.pipeline import ExtractionError, Pipeline, to_receipt
+from fairsplit.pipeline import SCHEMA, ExtractionError, Pipeline, to_receipt
 from fairsplit.schema import Extraction
 
 LINES = [
@@ -133,3 +133,19 @@ def test_invalid_json_is_retried_then_reported() -> None:
     assert Pipeline(StubOcr(), FakeProvider(["not json", reply()])).structure(LINES).retried
     with pytest.raises(ExtractionError, match="twice"):
         Pipeline(StubOcr(), FakeProvider(["not json", '{"items": "x"}'])).structure(LINES)
+
+
+def test_the_schema_asks_for_every_field_so_the_model_cannot_skip_the_total() -> None:
+    assert set(SCHEMA["required"]) == set(SCHEMA["properties"])
+    item = SCHEMA["$defs"]["ExtractedItem"]
+    assert set(item["required"]) == set(item["properties"])
+
+
+def test_a_currency_hint_beats_the_model_guess() -> None:
+    receipt = to_receipt(Extraction.model_validate_json(reply(total="46.000")), currency="IDR")
+    assert (receipt.currency, receipt.currency_exponent, receipt.total) == ("IDR", 0, 46000)
+
+
+def test_the_pipeline_passes_the_hint_through() -> None:
+    outcome = Pipeline(StubOcr(), FakeProvider([reply()])).structure(LINES, currency="JPY")
+    assert outcome.receipt.currency == "JPY"

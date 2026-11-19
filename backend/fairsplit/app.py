@@ -1,6 +1,7 @@
 import threading
+from typing import Annotated
 
-from fastapi import FastAPI, HTTPException, UploadFile
+from fastapi import FastAPI, Form, HTTPException, UploadFile
 
 from fairsplit.config import Settings
 from fairsplit.llm import get_provider
@@ -27,7 +28,10 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
 
     # A plain def runs in FastAPI's thread pool, so slow OCR never blocks the event loop.
     @app.post("/receipts/parse")
-    def parse(image: UploadFile) -> Receipt:
+    def parse(
+        image: UploadFile, currency: Annotated[str | None, Form(pattern=r"^[A-Za-z]{3}$")] = None
+    ) -> Receipt:
+        """`currency` is an optional hint from the phone's locale, for example IDR."""
         if image.content_type not in ACCEPTED:
             raise HTTPException(415, "Send a JPEG or PNG photo of the receipt")
         limit = settings.max_upload_mb * 1024 * 1024
@@ -40,7 +44,7 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
             raise HTTPException(400, str(e)) from e
         try:
             with lock:
-                return pipeline.parse(picture).receipt
+                return pipeline.parse(picture, currency).receipt
         except ExtractionError as e:
             raise HTTPException(502, str(e)) from e
 

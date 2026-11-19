@@ -72,3 +72,14 @@ def test_parse_reports_a_model_failure(tmp_path: Path) -> None:
     response = client(["nope", "still nope"], tmp_path).post("/receipts/parse", files=files)
     assert response.status_code == 502
     assert "usable receipt" in response.json()["detail"]
+
+
+def test_parse_takes_a_currency_hint(tmp_path: Path) -> None:
+    usd_reply = REPLY.replace('"IDR"', '"USD"')
+    files = {"image": ("r.jpg", FIXTURE.read_bytes(), "image/jpeg")}
+    response = client([usd_reply], tmp_path).post(
+        "/receipts/parse", files=files, data={"currency": "IDR"}
+    )
+    assert response.json()["currency_exponent"] == 0
+    bad = client([REPLY], tmp_path).post("/receipts/parse", files=files, data={"currency": "x1"})
+    assert bad.status_code == 422

@@ -4,6 +4,7 @@ import re
 import time
 from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
+from typing import Any
 
 import numpy as np
 from pydantic import ValidationError
@@ -16,7 +17,15 @@ from fairsplit.prompt import SYSTEM, retry_prompt, user_prompt
 from fairsplit.reconcile import reconcile
 from fairsplit.schema import Extraction, Item, Receipt, Timings
 
-SCHEMA = Extraction.model_json_schema()
+
+def _require_all(schema: dict[str, Any]) -> dict[str, Any]:
+    """Mark every key required (values stay nullable): small models drop optional keys."""
+    for obj in [schema, *schema.get("$defs", {}).values()]:
+        obj["required"] = list(obj.get("properties", {}))
+    return schema
+
+
+SCHEMA = _require_all(Extraction.model_json_schema())
 _SYMBOLS = {"RP": "IDR", "$": "USD", "€": "EUR", "£": "GBP", "₹": "INR", "¥": "JPY", "₩": "KRW"}
 
 
@@ -31,8 +40,9 @@ class Outcome:
     retried: bool
 
 
-def to_receipt(ex: Extraction) -> Receipt:
-    code = (ex.currency or "").strip().upper()
+def to_receipt(ex: Extraction, currency: str | None = None) -> Receipt:
+    """Turn the model's strings into minor units. A `currency` hint beats the model's guess."""
+    code = (currency or ex.currency or "").strip().upper()
     currency = _SYMBOLS.get(code, code if re.fullmatch(r"[A-Z]{3}", code) else "USD")
     e = exponent_for(currency)
     warnings: list[str] = []
@@ -80,25 +90,25 @@ class Pipeline:
     llm: LlmProvider
     retry: bool = True
 
-    def parse(self, image: np.ndarray) -> Outcome:
+    def parse(self, image: np.ndarray, currency: str | None = None) -> Outcome:
         start = time.perf_counter()
         lines = self.ocr.read(preprocess(image))
         ocr_ms = _ms(start)
-        outcome = self.structure(lines)
+        outcome = self.structure(lines, currency)
         outcome.receipt.timings_ms = Timings(
             ocr=ocr_ms, llm=outcome.receipt.timings_ms.llm, total=_ms(start)
         )
         return outcome
 
-    def structure(self, lines: list[OcrLine]) -> Outcome:
+    def structure(self, lines: list[OcrLine], currency: str | None = None) -> Outcome:
         """OCR lines to a reconciled Receipt. Used directly by the eval with cached OCR."""
         start = time.perf_counter()
-        first, raw, problem = self._attempt(user_prompt(lines))
+        first, raw, problem = self._attempt(user_prompt(lines), currency)
         best, retried = first, False
         if self.retry and (first is None or not _ok(first)):
             retried = True
             problems = [problem] if first is None else _problems(first)
-            second, _, problem = self._attempt(retry_prompt(lines, raw, problems))
+            second, _, problem = self._attempt(retry_prompt(lines, raw, problems), currency)
             if second is not None and (best is None or _distance(second) < _distance(best)):
                 best = second
         if best is None:
@@ -111,11 +121,11 @@ class Pipeline:
         best.timings_ms = Timings(llm=_ms(start), total=_ms(start))
         return Outcome(receipt=best, first=first, retried=retried)
 
-    def _attempt(self, user: str) -> tuple[Receipt | None, str, str]:
+    def _attempt(self, user: str, currency: str | None) -> tuple[Receipt | None, str, str]:
         raw = ""
         try:
             raw = self.llm.extract(SYSTEM, user, SCHEMA)
-            receipt = to_receipt(Extraction.model_validate_json(raw))
+            receipt = to_receipt(Extraction.model_validate_json(raw), currency)
         except (LlmError, ValidationError, ValueError) as e:
             return None, raw, f"The answer was not valid JSON for the schema ({str(e)[:200]})"
         receipt.reconciliation = reconcile(receipt)

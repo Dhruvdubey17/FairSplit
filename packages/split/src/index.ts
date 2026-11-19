@@ -139,3 +139,6 @@ function validate(input: SplitInput): void {
     throw new Error(`The discount (${input.discount}) is larger than the items (${itemsSum})`);
   }
 }
+
+export { formatMoney, parseMoneyInput } from "./money";
+export { reconcile, type Receipt, type ReceiptItem, type Reconciliation } from "./reconcile";

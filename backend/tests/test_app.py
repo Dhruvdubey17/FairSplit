@@ -1,0 +1,74 @@
+from pathlib import Path
+
+from fastapi.testclient import TestClient
+
+from fairsplit.app import create_app
+from fairsplit.config import Settings
+from fairsplit.llm import FakeProvider
+from fairsplit.ocr.base import Box, OcrLine
+from fairsplit.pipeline import Pipeline
+
+FIXTURE = Path(__file__).parent / "fixtures" / "cord_6.jpg"
+REPLY = """{"currency": "IDR", "items": [
+  {"name": "EGG TART", "quantity": 1, "total_price": "13,000"},
+  {"name": "CHOCO CUSTARD PASTRY", "quantity": 2, "total_price": "24,000"},
+  {"name": "REDBEAN BREAD", "quantity": 1, "total_price": "9,000"}],
+  "total": "46,000"}"""
+
+
+class StubOcr:
+    name = "stub"
+
+    def read(self, image: object) -> list[OcrLine]:
+        return [OcrLine("EGG TART 13,000", Box(0, 0, 10, 10))]
+
+
+def client(replies: list[str], tmp_path: Path, **settings: object) -> TestClient:
+    s = Settings(db_path=tmp_path / "events.db", **settings)  # type: ignore[arg-type]
+    return TestClient(create_app(s, Pipeline(StubOcr(), FakeProvider(replies))))
+
+
+def test_health(tmp_path: Path) -> None:
+    body = client([], tmp_path).get("/health").json()
+    assert body["ok"] is True
+    assert body["ocr"] == "stub"
+
+
+def test_parse_returns_the_receipt_schema(tmp_path: Path) -> None:
+    files = {"image": ("r.jpg", FIXTURE.read_bytes(), "image/jpeg")}
+    response = client([REPLY], tmp_path).post("/receipts/parse", files=files)
+    assert response.status_code == 200
+    body = response.json()
+    assert body["currency"] == "IDR"
+    assert body["currency_exponent"] == 0
+    assert [i["total_price"] for i in body["items"]] == [13000, 24000, 9000]
+    assert body["items"][1]["unit_price"] == 12000
+    assert body["reconciliation"]["ok"] is True
+    assert set(body["timings_ms"]) == {"ocr", "llm", "total"}
+    assert len({i["id"] for i in body["items"]}) == 3
+
+
+def test_parse_rejects_a_non_image(tmp_path: Path) -> None:
+    files = {"image": ("r.txt", b"hello", "text/plain")}
+    response = client([REPLY], tmp_path).post("/receipts/parse", files=files)
+    assert response.status_code == 415
+
+
+def test_parse_rejects_a_broken_image(tmp_path: Path) -> None:
+    files = {"image": ("r.jpg", b"\xff\xd8 not really", "image/jpeg")}
+    response = client([REPLY], tmp_path).post("/receipts/parse", files=files)
+    assert response.status_code == 400
+    assert "image" in response.json()["detail"]
+
+
+def test_parse_rejects_a_huge_upload(tmp_path: Path) -> None:
+    files = {"image": ("r.jpg", b"\xff" * (1024 * 1024 + 1), "image/jpeg")}
+    response = client([REPLY], tmp_path, max_upload_mb=1).post("/receipts/parse", files=files)
+    assert response.status_code == 413
+
+
+def test_parse_reports_a_model_failure(tmp_path: Path) -> None:
+    files = {"image": ("r.jpg", FIXTURE.read_bytes(), "image/jpeg")}
+    response = client(["nope", "still nope"], tmp_path).post("/receipts/parse", files=files)
+    assert response.status_code == 502
+    assert "usable receipt" in response.json()["detail"]

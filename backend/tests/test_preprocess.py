@@ -1,4 +1,5 @@
 import struct
+import zlib
 
 import cv2
 import numpy as np
@@ -57,3 +58,21 @@ def test_preprocess_straightens_and_returns_gray() -> None:
 
 def test_preprocess_caps_the_long_edge() -> None:
     assert max(preprocess(np.full((4000, 1000, 3), 255, np.uint8)).shape) == 2000
+
+
+def blank_png(width: int, height: int) -> bytes:
+    def chunk(kind: bytes, data: bytes) -> bytes:
+        crc = zlib.crc32(kind + data)
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", crc)
+
+    header = struct.pack(">IIBBBBB", width, height, 8, 0, 0, 0, 0)
+    pixels = zlib.compress(b"\0" * (width + 1) * height, 9)
+    body = chunk(b"IHDR", header) + chunk(b"IDAT", pixels) + chunk(b"IEND", b"")
+    return b"\x89PNG\r\n\x1a\n" + body
+
+
+def test_a_tiny_file_that_decodes_to_a_huge_image_is_refused() -> None:
+    bomb = blank_png(8000, 8000)  # about 60 KB on disk, 192 MB once decoded
+    assert len(bomb) < 100_000
+    with pytest.raises(ValueError, match="too large"):
+        decode(bomb)

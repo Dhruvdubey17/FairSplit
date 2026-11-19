@@ -8,7 +8,10 @@ MAX_EDGE = 2000
 
 def decode(data: bytes) -> np.ndarray:
     """Decode JPEG or PNG bytes. OpenCV applies the EXIF orientation while decoding."""
-    image = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR)
+    try:
+        image = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR)
+    except cv2.error as e:  # over OPENCV_IO_MAX_IMAGE_PIXELS, set in fairsplit/__init__.py
+        raise ValueError("The image is too large. Send a normal phone photo") from e
     if image is None:
         raise ValueError("The upload is not a readable JPEG or PNG image")
     return image

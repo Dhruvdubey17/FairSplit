@@ -1,0 +1,11 @@
+{
+  "name": "fairsplit",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "mobile"
+  ],
+  "scripts": {
+    "check": "npm run check --workspaces --if-present"
+  }
+}

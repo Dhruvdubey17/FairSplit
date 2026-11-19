@@ -1,0 +1,48 @@
+[project]
+name = "fairsplit"
+version = "0.1.0"
+description = "Receipt photo to structured line items, for splitting a bill"
+requires-python = ">=3.12"
+license = "MIT"
+dependencies = [
+    "fastapi",
+    "uvicorn",
+    "python-multipart",
+    "pydantic",
+    "pydantic-settings",
+    "httpx",
+    "numpy",
+    "opencv-python-headless",
+]
+
+[project.optional-dependencies]
+paddle = ["paddleocr", "paddlepaddle"]
+doctr = ["python-doctr[torch]"]
+eval = ["rapidfuzz", "huggingface-hub", "pyarrow"]
+
+[dependency-groups]
+dev = ["pytest", "ruff", "mypy", "rapidfuzz"]
+
+[build-system]
+requires = ["uv_build>=0.11,<0.12"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "fairsplit"
+module-root = "backend"
+
+[tool.pytest.ini_options]
+testpaths = ["backend/tests", "eval/tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["mobile", "packages", "node_modules"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
+
+[tool.mypy]
+strict = true
+files = ["backend/fairsplit"]

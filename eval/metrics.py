@@ -42,7 +42,11 @@ def true_positives(pred: list[Item], gt: list[Item]) -> int:
 
 
 def match_by_name(pred: list[Item], gt: list[Item]) -> list[tuple[Item, Item]]:
-    return _greedy(pred, gt, same_price=False)
+    # Exact-price pairs go first, so two lines with the same name never swap prices.
+    exact = _greedy(pred, gt, same_price=True)
+    used_p, used_g = {id(p) for p, _ in exact}, {id(g) for _, g in exact}
+    rest_p = [p for p in pred if id(p) not in used_p]
+    return exact + _greedy(rest_p, [g for g in gt if id(g) not in used_g], same_price=False)
 
 
 def score(pairs: list[tuple[Receipt | None, Receipt]]) -> dict[str, object]:

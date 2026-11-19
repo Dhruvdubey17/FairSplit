@@ -28,7 +28,7 @@
     "precision": 0.6370370370370371,
     "recall": 0.6991869918699187,
     "f1": 0.6666666666666667,
-    "price_accuracy": 0.8125,
+    "price_accuracy": 0.8269230769230769,
     "total_accuracy": 0.8631578947368421,
     "reconciliation_pass_rate": 0.42
   },

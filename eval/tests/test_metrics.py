@@ -36,6 +36,12 @@ def test_match_by_name_ignores_price() -> None:
     assert [(p.name, g.name) for p, g in pairs] == [("Avocado Coffee", "AVOCADO COFFEE")]
 
 
+def test_match_by_name_pairs_duplicate_names_by_price_first() -> None:
+    gt = [item("NASI PUTIH", 12000), item("NASI PUTIH", 6000)]
+    for pred in ([item("NASI PUTIH", 6000), item("NASI PUTIH", 12000)], gt[:]):
+        assert all(p.total_price == g.total_price for p, g in match_by_name(pred, gt))
+
+
 def test_score() -> None:
     gt1 = receipt([item("A coffee", 100), item("B tea", 200)], total=300)
     gt2 = receipt([item("C cake", 50)], total=50)

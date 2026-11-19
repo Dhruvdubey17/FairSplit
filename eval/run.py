@@ -181,6 +181,7 @@ def run(args: argparse.Namespace) -> None:
                         "id": sample_id,
                         "truth": truth.model_dump(),
                         "pred": pred.model_dump() if pred else None,
+                        "first": pred_first.model_dump() if pred_first else None,
                         "ms": {"ocr": o_ms, "llm": l_ms},
                     }
                 )
@@ -221,6 +222,31 @@ def run(args: argparse.Namespace) -> None:
     print(json.dumps({"name": name, **{k: best[k] for k in ("f1", "total_accuracy")}}))  # type: ignore[index]
 
 
+def rescore() -> None:
+    """Recompute scores from the per-receipt logs after a metric fix, without calling a model."""
+
+    def receipt(data: dict[str, Any] | None) -> Receipt | None:
+        return Receipt.model_validate(data) if data else None
+
+    for path in sorted(RESULTS.glob("*.json")):
+        log = PREDICTIONS / f"{path.stem}.jsonl"
+        result = json.loads(path.read_text())
+        if path.name.startswith("ocr__") or not log.exists():
+            continue
+        rows = [json.loads(line) for line in log.read_text().splitlines()]
+        truth = [Receipt.model_validate(row["truth"]) for row in rows]
+        final = [(receipt(row["pred"]), t) for row, t in zip(rows, truth, strict=True)]
+        if result["with_retry"]:
+            result["with_retry"] = score(final)
+        # Older logs kept only the final answer, so their no-retry scores stay as first written.
+        if all("first" in row for row in rows):
+            result["without_retry"] = score(
+                [(receipt(row["first"]), t) for row, t in zip(rows, truth, strict=True)]
+            )
+        _write(path, result)
+        print(f"rescored {path.name}")
+
+
 class _NoOcr:
     """The eval feeds cached OCR lines straight to `structure`, so OCR is never called."""
 
@@ -254,9 +280,12 @@ def main() -> None:
     )
     parser.add_argument("--ocr-only", action="store_true")
     parser.add_argument("--report", action="store_true", help="only rebuild RESULTS.md")
+    parser.add_argument("--rescore", action="store_true", help="rescore saved predictions")
     args = parser.parse_args()
     if args.ocr_only:
         ocr_only(args.dataset, args.ocr.split(","), args.limit, not args.no_preprocess)
+    elif args.rescore:
+        rescore()
     elif not args.report:
         run(args)
     report.write()

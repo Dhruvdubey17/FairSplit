@@ -150,9 +150,8 @@ def run(args: argparse.Namespace) -> None:
     first: list[tuple[Receipt | None, Receipt]] = []
     ocr_ms, llm_ms, first_ms, e2e_ms, e2e_first_ms = [], [], [], [], []
     retried = failures = 0
-    name = "__".join(
-        [args.dataset, args.ocr, args.model.replace(":", "-"), *([args.tag] if args.tag else [])]
-    )
+    model = args.model.replace(":", "-").replace("/", "-")
+    name = "__".join([args.dataset, args.ocr, model, *([args.tag] if args.tag else [])])
     PREDICTIONS.mkdir(parents=True, exist_ok=True)
     with (PREDICTIONS / f"{name}.jsonl").open("w") as log:
         for n, (sample_id, image, truth) in enumerate(samples, start=1):
@@ -197,6 +196,7 @@ def run(args: argparse.Namespace) -> None:
         "dataset": args.dataset,
         "ocr": args.ocr,
         "model": args.model,
+        "provider": settings.llm_provider,
         "tag": args.tag or "",
         "preprocess": not args.no_preprocess,
         "currency_hint": args.currency_hint,

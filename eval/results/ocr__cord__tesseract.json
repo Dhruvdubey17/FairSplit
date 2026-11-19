@@ -1,0 +1,24 @@
+{
+  "dataset": "cord",
+  "ocr": "tesseract",
+  "preprocess": true,
+  "receipts": 100,
+  "truth_items": 246,
+  "name_recall": 0.6707317073170732,
+  "price_recall": 0.3699186991869919,
+  "item_recall": 0.32926829268292684,
+  "ocr_ms": {
+    "p50": 235,
+    "p95": 476
+  },
+  "date": "2026-11-19",
+  "env": {
+    "chip": "Apple M3",
+    "os": "macOS 26.1",
+    "python": "3.12.13",
+    "ollama": "0.40.16",
+    "paddleocr": "3.7.0",
+    "python-doctr": "1.1.0",
+    "tesseract": "tesseract 5.5.4"
+  }
+}

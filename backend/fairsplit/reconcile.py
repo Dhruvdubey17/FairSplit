@@ -18,7 +18,8 @@ def reconcile(receipt: Receipt) -> Reconciliation:
     messages = []
     for n, item in enumerate(receipt.items, start=1):
         line = item.quantity * item.unit_price
-        if abs(line - item.total_price) > 1:
+        # A unit price worked out from the line total is off by up to half a unit per item.
+        if abs(line - item.total_price) > max(1, item.quantity // 2):
             messages.append(
                 f'Line {n} "{item.name}": {item.quantity} x {fmt(item.unit_price)} = {fmt(line)}, '
                 f"but the line total is {fmt(item.total_price)}"

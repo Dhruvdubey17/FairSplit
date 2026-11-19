@@ -1,3 +1,9 @@
+import json
+from pathlib import Path
+from typing import Any
+
+import pytest
+
 from fairsplit.reconcile import reconcile
 from fairsplit.schema import Item, Receipt
 
@@ -90,3 +96,13 @@ def test_zero_exponent_currency_formats_whole_units() -> None:
         "Subtotal 45000 + tax 0 + service 0 + tip 0 = 45000, "
         "but the printed total is 50000 (off by 5000)"
     ]
+
+
+# The phone runs the same rules (packages/split/src/reconcile.ts) against this same file.
+CASES = json.loads((Path(__file__).parent / "fixtures" / "reconcile_cases.json").read_text())
+
+
+@pytest.mark.parametrize("case", CASES, ids=[c["name"] for c in CASES])
+def test_shared_cases(case: dict[str, Any]) -> None:
+    r = reconcile(Receipt.model_validate(case["receipt"]))
+    assert (r.ok, r.diff, len(r.messages)) == (case["ok"], case["diff"], case["messages"])

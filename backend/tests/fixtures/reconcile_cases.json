@@ -1,0 +1,75 @@
+[
+  {
+    "name": "a receipt that adds up",
+    "receipt": {
+      "items": [
+        {"name": "Burger", "quantity": 1, "unit_price": 1200, "total_price": 1200},
+        {"name": "Fries", "quantity": 1, "unit_price": 400, "total_price": 400}
+      ],
+      "subtotal": 1600, "tax": 128, "tip": 300, "total": 2028
+    },
+    "ok": true, "diff": 0, "messages": 0
+  },
+  {
+    "name": "a unit price worked out from the line total rounds by up to half a unit per item",
+    "receipt": {
+      "items": [{"name": "Wings", "quantity": 6, "unit_price": 333, "total_price": 2000}],
+      "total": 2000
+    },
+    "ok": true, "diff": 0, "messages": 0
+  },
+  {
+    "name": "the same rounding in a currency without minor units",
+    "receipt": {
+      "currency": "IDR", "currency_exponent": 0,
+      "items": [{"name": "Kerupuk", "quantity": 7, "unit_price": 14, "total_price": 100}]
+    },
+    "ok": true, "diff": 0, "messages": 0
+  },
+  {
+    "name": "a line whose quantity times unit price is far off",
+    "receipt": {
+      "items": [{"name": "Tea", "quantity": 2, "unit_price": 500, "total_price": 1500}]
+    },
+    "ok": false, "diff": 0, "messages": 1
+  },
+  {
+    "name": "items that miss the printed subtotal",
+    "receipt": {
+      "items": [{"name": "Tea", "quantity": 1, "unit_price": 1000, "total_price": 1000}],
+      "subtotal": 1100
+    },
+    "ok": false, "diff": 0, "messages": 1
+  },
+  {
+    "name": "a discount between items and subtotal",
+    "receipt": {
+      "items": [{"name": "Tea", "quantity": 1, "unit_price": 1000, "total_price": 1000}],
+      "discount": 100, "subtotal": 900, "total": 900
+    },
+    "ok": true, "diff": 0, "messages": 0
+  },
+  {
+    "name": "a printed total the charges do not reach",
+    "receipt": {
+      "items": [{"name": "Tea", "quantity": 1, "unit_price": 1000, "total_price": 1000}],
+      "tax": 80, "total": 1200
+    },
+    "ok": false, "diff": 120, "messages": 1
+  },
+  {
+    "name": "the total tolerance stops at 5 units however many items there are",
+    "receipt": {
+      "items": [
+        {"name": "A", "quantity": 1, "unit_price": 100, "total_price": 100},
+        {"name": "B", "quantity": 1, "unit_price": 100, "total_price": 100},
+        {"name": "C", "quantity": 1, "unit_price": 100, "total_price": 100},
+        {"name": "D", "quantity": 1, "unit_price": 100, "total_price": 100},
+        {"name": "E", "quantity": 1, "unit_price": 100, "total_price": 100},
+        {"name": "F", "quantity": 1, "unit_price": 100, "total_price": 100}
+      ],
+      "total": 606
+    },
+    "ok": false, "diff": 6, "messages": 1
+  }
+]

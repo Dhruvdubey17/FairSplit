@@ -40,7 +40,8 @@ export function reconcile(receipt: Receipt): Reconciliation {
   const messages: string[] = [];
   receipt.items.forEach((item, i) => {
     const line = item.quantity * item.unit_price;
-    if (Math.abs(line - item.total_price) > 1) {
+    // A unit price worked out from the line total is off by up to half a unit per item.
+    if (Math.abs(line - item.total_price) > Math.max(1, Math.floor(item.quantity / 2))) {
       messages.push(
         `Line ${i + 1} "${item.name}": ${item.quantity} x ${fmt(item.unit_price)} = ${fmt(line)}, ` +
           `but the line total is ${fmt(item.total_price)}`,

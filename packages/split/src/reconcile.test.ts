@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import cases from "../../../backend/tests/fixtures/reconcile_cases.json";
 import { reconcile, type Receipt } from "./reconcile";
 
 const receipt = (over: Partial<Receipt>): Receipt => ({
@@ -66,5 +67,14 @@ describe("reconcile", () => {
     const ten = Array.from({ length: 10 }, (_, i) => item(String(i), 100));
     expect(reconcile(receipt({ items: ten, total: 1005 })).ok).toBe(true);
     expect(reconcile(receipt({ items: ten, total: 1006 })).ok).toBe(false);
+  });
+});
+
+// The server runs the same rules (backend/fairsplit/reconcile.py) against this same file.
+describe("shared cases", () => {
+  it.each(cases)("$name", (c) => {
+    const items = c.receipt.items.map((i) => ({ id: i.name, ...i }));
+    const r = reconcile(receipt({ ...c.receipt, items }));
+    expect([r.ok, r.diff, r.messages.length]).toEqual([c.ok, c.diff, c.messages]);
   });
 });

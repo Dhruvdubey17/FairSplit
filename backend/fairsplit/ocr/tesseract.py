@@ -29,5 +29,5 @@ class TesseractEngine:
             if not text or float(row["conf"]) < 0:
                 continue
             x, y, w, h = (int(row[k]) for k in ("left", "top", "width", "height"))
-            fragments.append(Fragment(text, Box(x, y, x + w, y + h), float(row["conf"]) / 100))
+            fragments.append(Fragment(text, Box(x, y, x + w, y + h)))
         return reading_order(fragments)

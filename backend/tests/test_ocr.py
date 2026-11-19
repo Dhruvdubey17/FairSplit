@@ -11,7 +11,7 @@ FIXTURES = Path(__file__).parent / "fixtures"
 
 
 def frag(text: str, x0: int, y0: int, x1: int, y1: int) -> Fragment:
-    return Fragment(text, Box(x0, y0, x1, y1), 0.9)
+    return Fragment(text, Box(x0, y0, x1, y1))
 
 
 def test_reading_order_groups_words_on_the_same_row_left_to_right() -> None:

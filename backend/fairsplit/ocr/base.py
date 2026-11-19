@@ -19,7 +19,6 @@ class Fragment:
 
     text: str
     box: Box
-    confidence: float
 
 
 @dataclass(frozen=True)

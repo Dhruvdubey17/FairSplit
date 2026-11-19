@@ -26,10 +26,8 @@ class PaddleEngine:
         color = cv2.cvtColor(image, cv2.COLOR_GRAY2BGR) if image.ndim == 2 else image
         result = self._ocr.predict(color)[0]
         fragments = [
-            Fragment(text, Box(*(int(v) for v in box)), float(score))
-            for text, box, score in zip(
-                result["rec_texts"], result["rec_boxes"], result["rec_scores"], strict=True
-            )
+            Fragment(text, Box(*(int(v) for v in box)))
+            for text, box in zip(result["rec_texts"], result["rec_boxes"], strict=True)
             if text.strip()
         ]
         return reading_order(fragments)

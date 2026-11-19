@@ -23,7 +23,6 @@ class DoctrEngine:
             for line in block.lines:
                 (x0, y0), (x1, y1) = line.geometry  # relative to the page size
                 text = " ".join(word.value for word in line.words)
-                confidence = min((word.confidence for word in line.words), default=0.0)
                 box = Box(int(x0 * w), int(y0 * h), int(x1 * w), int(y1 * h))
-                fragments.append(Fragment(text, box, float(confidence)))
+                fragments.append(Fragment(text, box))
         return reading_order(fragments)

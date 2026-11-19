@@ -83,3 +83,27 @@ def test_parse_takes_a_currency_hint(tmp_path: Path) -> None:
     assert response.json()["currency_exponent"] == 0
     bad = client([REPLY], tmp_path).post("/receipts/parse", files=files, data={"currency": "x1"})
     assert bad.status_code == 422
+
+
+EVENT = {
+    "session_id": "2f1c9a0e-4d6b-4f7a-9a51-8e2b7c3d1f00",
+    "group_size": 4,
+    "num_items": 7,
+    "photo_to_split_ms": 41000,
+    "reconciliation_ok": True,
+}
+
+
+def test_events_feed_the_stats(tmp_path: Path) -> None:
+    c = client([], tmp_path)
+    assert c.post("/events", json=EVENT).status_code == 204
+    assert c.post("/events", json=EVENT | {"photo_to_split_ms": 61000}).status_code == 204
+    stats = c.get("/stats").json()
+    assert stats["completed_splits"] == 2
+    assert stats["distinct_groups"] == 1
+    assert stats["median_photo_to_split_ms"] == 51000
+
+
+def test_events_refuse_names(tmp_path: Path) -> None:
+    response = client([], tmp_path).post("/events", json=EVENT | {"names": ["Ana"]})
+    assert response.status_code == 422

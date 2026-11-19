@@ -4,6 +4,7 @@ from typing import Annotated
 from fastapi import FastAPI, Form, HTTPException, UploadFile
 
 from fairsplit.config import Settings
+from fairsplit.events import Event, EventStore
 from fairsplit.llm import get_provider
 from fairsplit.ocr import get_engine
 from fairsplit.pipeline import ExtractionError, Pipeline
@@ -20,6 +21,7 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
     # shortcut: one receipt at a time because OCR models are not thread safe; a queue or a
     # worker pool is the upgrade once more than a few people use one server.
     lock = threading.Lock()
+    events = EventStore(settings.db_path)
     app = FastAPI(title="FairSplit")
 
     @app.get("/health")
@@ -47,6 +49,14 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
                 return pipeline.parse(picture, currency).receipt
         except ExtractionError as e:
             raise HTTPException(502, str(e)) from e
+
+    @app.post("/events", status_code=204)
+    def add_event(event: Event) -> None:
+        events.add(event)
+
+    @app.get("/stats")
+    def stats() -> dict[str, object]:
+        return events.stats()
 
     return app
 

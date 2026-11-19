@@ -1,0 +1,140 @@
+"""Image to Receipt: preprocess, OCR, LLM, validate, reconcile, retry once."""
+
+import re
+import time
+from dataclasses import dataclass
+from decimal import ROUND_HALF_UP, Decimal
+
+import numpy as np
+from pydantic import ValidationError
+
+from fairsplit.llm.base import LlmError, LlmProvider
+from fairsplit.money import exponent_for, parse_amount
+from fairsplit.ocr.base import OcrEngine, OcrLine
+from fairsplit.preprocess import preprocess
+from fairsplit.prompt import SYSTEM, retry_prompt, user_prompt
+from fairsplit.reconcile import reconcile
+from fairsplit.schema import Extraction, Item, Receipt, Timings
+
+SCHEMA = Extraction.model_json_schema()
+_SYMBOLS = {"RP": "IDR", "$": "USD", "€": "EUR", "£": "GBP", "₹": "INR", "¥": "JPY", "₩": "KRW"}
+
+
+class ExtractionError(RuntimeError):
+    pass
+
+
+@dataclass
+class Outcome:
+    receipt: Receipt
+    first: Receipt | None  # the answer before any retry, so the eval can score both
+    retried: bool
+
+
+def to_receipt(ex: Extraction) -> Receipt:
+    code = (ex.currency or "").strip().upper()
+    currency = _SYMBOLS.get(code, code if re.fullmatch(r"[A-Z]{3}", code) else "USD")
+    e = exponent_for(currency)
+    warnings: list[str] = []
+    items: list[Item] = []
+    discount = abs(parse_amount(ex.discount, e) or 0)
+    for n, raw in enumerate(ex.items, start=1):
+        name = raw.name.strip() or f"Item {n}"
+        quantity = max(raw.quantity or 1, 1)
+        unit = parse_amount(raw.unit_price, e)
+        total = parse_amount(raw.total_price, e)
+        if total is None and unit is not None:
+            total = unit * quantity
+        if total is None:
+            warnings.append(f'Skipped "{name}": no price found')
+            continue
+        if total < 0:
+            discount += -total
+            warnings.append(f'Counted "{name}" as a discount')
+            continue
+        if unit is None:
+            unit = int((Decimal(total) / quantity).quantize(Decimal(1), rounding=ROUND_HALF_UP))
+        items.append(Item(name=name, quantity=quantity, unit_price=unit, total_price=total))
+
+    def amount(text: str | None) -> int:
+        return abs(parse_amount(text, e) or 0)
+
+    return Receipt(
+        merchant=(ex.merchant or "").strip() or None,
+        currency=currency,
+        currency_exponent=e,
+        items=items,
+        subtotal=parse_amount(ex.subtotal, e),
+        tax=amount(ex.tax),
+        service_charge=amount(ex.service_charge),
+        tip=amount(ex.tip),
+        discount=discount,
+        total=parse_amount(ex.total, e),
+        warnings=warnings,
+    )
+
+
+@dataclass
+class Pipeline:
+    ocr: OcrEngine
+    llm: LlmProvider
+    retry: bool = True
+
+    def parse(self, image: np.ndarray) -> Outcome:
+        start = time.perf_counter()
+        lines = self.ocr.read(preprocess(image))
+        ocr_ms = _ms(start)
+        outcome = self.structure(lines)
+        outcome.receipt.timings_ms = Timings(
+            ocr=ocr_ms, llm=outcome.receipt.timings_ms.llm, total=_ms(start)
+        )
+        return outcome
+
+    def structure(self, lines: list[OcrLine]) -> Outcome:
+        """OCR lines to a reconciled Receipt. Used directly by the eval with cached OCR."""
+        start = time.perf_counter()
+        first, raw, problem = self._attempt(user_prompt(lines))
+        best, retried = first, False
+        if self.retry and (first is None or not _ok(first)):
+            retried = True
+            problems = [problem] if first is None else _problems(first)
+            second, _, problem = self._attempt(retry_prompt(lines, raw, problems))
+            if second is not None and (best is None or _distance(second) < _distance(best)):
+                best = second
+        if best is None:
+            twice = " twice" if retried else ""
+            raise ExtractionError(f"The model did not return a usable receipt{twice}: {problem}")
+        notes = _problems(best)
+        if retried:
+            notes.append("Checked the receipt twice because the first reading did not add up")
+        best.warnings = notes + best.warnings
+        best.timings_ms = Timings(llm=_ms(start), total=_ms(start))
+        return Outcome(receipt=best, first=first, retried=retried)
+
+    def _attempt(self, user: str) -> tuple[Receipt | None, str, str]:
+        raw = ""
+        try:
+            raw = self.llm.extract(SYSTEM, user, SCHEMA)
+            receipt = to_receipt(Extraction.model_validate_json(raw))
+        except (LlmError, ValidationError, ValueError) as e:
+            return None, raw, f"The answer was not valid JSON for the schema ({str(e)[:200]})"
+        receipt.reconciliation = reconcile(receipt)
+        return receipt, raw, ""
+
+
+def _ok(receipt: Receipt) -> bool:
+    return receipt.reconciliation is not None and receipt.reconciliation.ok
+
+
+def _problems(receipt: Receipt) -> list[str]:
+    return [] if receipt.reconciliation is None else receipt.reconciliation.messages
+
+
+def _distance(receipt: Receipt) -> tuple[int, int]:
+    """How far off an attempt is: total gap first, then the number of failed rules."""
+    r = receipt.reconciliation
+    return (0, 0) if r is None else (abs(r.diff), len(r.messages))
+
+
+def _ms(start: float) -> int:
+    return round((time.perf_counter() - start) * 1000)

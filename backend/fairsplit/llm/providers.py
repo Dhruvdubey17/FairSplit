@@ -1,0 +1,78 @@
+"""The two real providers. Both are plain HTTP calls, so no SDK is needed."""
+
+from typing import Any
+
+import httpx
+
+from fairsplit.llm.base import LlmError
+
+MAX_TOKENS = 2048  # small models can loop on JSON forever without a cap
+
+
+class OllamaProvider:
+    name = "ollama"
+
+    def __init__(
+        self, base_url: str, model: str, timeout: float, client: httpx.Client | None = None
+    ):
+        self.model = model
+        self.client = client or httpx.Client(base_url=base_url, timeout=timeout)
+
+    def extract(self, system: str, user: str, schema: dict[str, Any]) -> str:
+        body = {
+            "model": self.model,
+            "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
+            "format": schema,
+            "stream": False,
+            "options": {"temperature": 0, "num_predict": MAX_TOKENS},
+        }
+        data = _post(self.client, "/api/chat", body, {})
+        try:
+            return str(data["message"]["content"])
+        except (KeyError, TypeError) as e:
+            raise LlmError(f"Unexpected Ollama reply: {str(data)[:200]}") from e
+
+
+class OpenAICompatibleProvider:
+    """Any server that speaks the OpenAI chat completions API, local or a free hosted tier."""
+
+    name = "openai"
+
+    def __init__(
+        self,
+        base_url: str,
+        model: str,
+        api_key: str,
+        timeout: float,
+        client: httpx.Client | None = None,
+    ):
+        self.model = model
+        self.api_key = api_key
+        self.client = client or httpx.Client(base_url=base_url, timeout=timeout)
+
+    def extract(self, system: str, user: str, schema: dict[str, Any]) -> str:
+        body = {
+            "model": self.model,
+            "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
+            "response_format": {
+                "type": "json_schema",
+                "json_schema": {"name": "receipt", "schema": schema},
+            },
+            "temperature": 0,
+            "max_tokens": MAX_TOKENS,
+        }
+        headers = {"Authorization": f"Bearer {self.api_key}"} if self.api_key else {}
+        data = _post(self.client, "chat/completions", body, headers)
+        try:
+            return str(data["choices"][0]["message"]["content"])
+        except (KeyError, IndexError, TypeError) as e:
+            raise LlmError(f"Unexpected reply: {str(data)[:200]}") from e
+
+
+def _post(client: httpx.Client, path: str, body: dict[str, Any], headers: dict[str, str]) -> Any:
+    try:
+        response = client.post(path, json=body, headers=headers)
+        response.raise_for_status()
+        return response.json()
+    except httpx.HTTPError as e:
+        raise LlmError(f"LLM request failed: {e}") from e

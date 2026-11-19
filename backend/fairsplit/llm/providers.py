@@ -75,12 +75,20 @@ class OpenAICompatibleProvider:
 
 def _post(client: httpx.Client, path: str, body: dict[str, Any], headers: dict[str, str]) -> Any:
     try:
-        for _ in range(RATE_LIMIT_TRIES):
+        for attempt in range(1, RATE_LIMIT_TRIES + 1):
             response = client.post(path, json=body, headers=headers)
-            if response.status_code != 429:
+            if response.status_code != 429 or attempt == RATE_LIMIT_TRIES:
                 break
-            time.sleep(min(float(response.headers.get("retry-after", 5)), 60))
+            time.sleep(_retry_after(response))
         response.raise_for_status()
         return response.json()
     except httpx.HTTPError as e:
         raise LlmError(f"LLM request failed: {e}") from e
+
+
+def _retry_after(response: httpx.Response) -> float:
+    """Seconds to wait, capped. The header can also be a date; then a short wait will do."""
+    try:
+        return min(float(response.headers.get("retry-after", 5)), 60)
+    except ValueError:
+        return 5

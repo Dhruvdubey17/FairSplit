@@ -197,6 +197,7 @@ def run(args: argparse.Namespace) -> None:
         "ocr": args.ocr,
         "model": args.model,
         "provider": settings.llm_provider,
+        "base_url": settings.llm_base_url,
         "tag": args.tag or "",
         "preprocess": not args.no_preprocess,
         "currency_hint": args.currency_hint,

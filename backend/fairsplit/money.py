@@ -22,7 +22,10 @@ def parse_amount(text: str | None, exponent: int) -> int | None:
     """
     if not text:
         return None
-    negative = "-" in text or ("(" in text and ")" in text)
+    # A minus counts before the first digit or right after the last one. In "45.000,-" it
+    # follows a separator and only means "no cents".
+    minus = re.match(r"\D*-", text) or re.search(r"\d\s*-\s*$", text)
+    negative = bool(minus) or ("(" in text and ")" in text)
     number = re.sub(r"[^\d.,]", "", text).strip(".,")
     if not re.search(r"\d", number):
         return None

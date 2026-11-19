@@ -24,6 +24,11 @@ from fairsplit.money import exponent_for, format_amount, parse_amount
         ("12.345", 3, 12345),
         ("  7  ", 2, 700),
         ("0.005", 2, 1),
+        # ",-" means "no cents" in Indonesian and German receipts, not a minus sign.
+        ("Rp 45.000,-", 0, 45000),
+        ("12,-", 2, 1200),
+        ("5.000-", 0, -5000),
+        ("- 3.00", 2, -300),
     ],
 )
 def test_parse_amount(text: str, exponent: int, expected: int) -> None:

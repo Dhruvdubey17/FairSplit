@@ -9,7 +9,7 @@ class Settings(BaseSettings):
 
     model_config = SettingsConfigDict(env_prefix="FAIRSPLIT_", env_file=".env", extra="ignore")
 
-    ocr_engine: Literal["tesseract", "paddle", "doctr"] = "tesseract"
+    ocr_engine: Literal["tesseract", "paddle", "doctr"] = "doctr"
     llm_provider: Literal["ollama", "openai"] = "ollama"
     llm_base_url: str = "http://localhost:11434"
     llm_model: str = "llama3.2:3b"

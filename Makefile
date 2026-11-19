@@ -16,7 +16,7 @@ js-check:
 	npm run check
 
 backend:
-	uv run uvicorn fairsplit.app:app --host 0.0.0.0 --port 8000
+	uv run --extra doctr uvicorn fairsplit.app:app --host 0.0.0.0 --port 8000
 
 mobile:
 	cd mobile && npx expo start

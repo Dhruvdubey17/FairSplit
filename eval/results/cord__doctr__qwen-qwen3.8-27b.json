@@ -1,0 +1,73 @@
+{
+  "dataset": "cord",
+  "ocr": "doctr",
+  "model": "qwen/qwen3.8-27b",
+  "provider": "openai",
+  "base_url": "https://api.groq.com/openai/v1",
+  "tag": "",
+  "preprocess": true,
+  "currency_hint": true,
+  "date": "2026-11-19",
+  "env": {
+    "chip": "Apple M3",
+    "os": "macOS 26.1",
+    "python": "3.12.13",
+    "ollama": "unreachable",
+    "paddleocr": "3.7.0",
+    "python-doctr": "1.1.0",
+    "tesseract": "tesseract 5.5.4"
+  },
+  "receipts": 100,
+  "failures": 0,
+  "retry_rate": 0.24,
+  "with_retry": {
+    "receipts": 100,
+    "items": {
+      "tp": 222,
+      "predicted": 254,
+      "truth": 246
+    },
+    "precision": 0.8740157480314961,
+    "recall": 0.9024390243902439,
+    "f1": 0.888,
+    "price_accuracy": 0.9568965517241379,
+    "total_accuracy": 0.9789473684210527,
+    "reconciliation_pass_rate": 0.89
+  },
+  "without_retry": {
+    "receipts": 100,
+    "items": {
+      "tp": 216,
+      "predicted": 246,
+      "truth": 246
+    },
+    "precision": 0.8780487804878049,
+    "recall": 0.8780487804878049,
+    "f1": 0.8780487804878049,
+    "price_accuracy": 0.9251101321585903,
+    "total_accuracy": 0.968421052631579,
+    "reconciliation_pass_rate": 0.76
+  },
+  "latency_ms": {
+    "ocr": {
+      "p50": 1483,
+      "p95": 2685
+    },
+    "llm": {
+      "p50": 10054,
+      "p95": 28021
+    },
+    "llm_first_attempt": {
+      "p50": 8181,
+      "p95": 18802
+    },
+    "end_to_end": {
+      "p50": 11557,
+      "p95": 29990
+    },
+    "end_to_end_first_attempt": {
+      "p50": 10041,
+      "p95": 20162
+    }
+  }
+}

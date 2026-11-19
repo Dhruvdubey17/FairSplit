@@ -26,6 +26,8 @@ Every number here is generated from a file in `eval/results/` by `make eval` (or
 | OCR | Model | Variant | Item F1 | F1 no retry | Precision | Recall | Price acc. | Total acc. | Reconciles | Retried | p50 | p95 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | doctr | llama3.2:3b |  | 60.4% | 60.4% | 50.1% | 76.0% | 94.4% | 56.8% | 45.0% | 57.0% | 22.6 s | 84.9 s |
+| doctr | qwen/qwen3.8-27b |  | 88.8% | 87.8% | 87.4% | 90.2% | 95.7% | 97.9% | 89.0% | 24.0% | 11.6 s | 30.0 s |
+| doctr | qwen3:4b |  | 67.8% | 63.2% | 64.8% | 71.1% | 82.5% | 85.3% | 43.0% | 64.0% | 19.3 s | 72.1 s |
 | paddle | llama3.2:3b |  | 64.2% | 66.1% | 56.9% | 73.6% | 93.3% | 56.8% | 43.0% | 62.0% | 19.9 s | 65.1 s |
 | paddle | qwen/qwen3.8-27b |  | 90.7% | 89.6% | 88.7% | 92.7% | 98.3% | 96.8% | 88.0% | 22.0% | 16.3 s | 36.6 s |
 | paddle | qwen3:4b |  | 66.7% | 59.2% | 63.7% | 69.9% | 82.7% | 86.3% | 42.0% | 75.0% | 32.3 s | 77.2 s |

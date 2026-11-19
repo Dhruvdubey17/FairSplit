@@ -127,8 +127,11 @@ class Pipeline:
         raw = ""
         try:
             raw = self.llm.extract(SYSTEM, user, SCHEMA)
+        except LlmError as e:
+            return None, raw, f"The model could not be reached ({str(e)[:200]})"
+        try:
             receipt = to_receipt(Extraction.model_validate_json(raw), currency)
-        except (LlmError, ValidationError, ValueError) as e:
+        except (ValidationError, ValueError) as e:
             return None, raw, f"The answer was not valid JSON for the schema ({str(e)[:200]})"
         receipt.reconciliation = reconcile(receipt)
         return receipt, raw, ""

@@ -149,3 +149,9 @@ def test_a_currency_hint_beats_the_model_guess() -> None:
 def test_the_pipeline_passes_the_hint_through() -> None:
     outcome = Pipeline(StubOcr(), FakeProvider([reply()])).structure(LINES, currency="JPY")
     assert outcome.receipt.currency == "JPY"
+
+
+def test_an_unreachable_model_is_not_reported_as_bad_json() -> None:
+    with pytest.raises(ExtractionError, match="could not be reached") as e:
+        Pipeline(StubOcr(), FakeProvider([]), retry=False).structure(LINES)
+    assert "JSON" not in str(e.value)

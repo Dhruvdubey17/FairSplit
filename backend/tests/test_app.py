@@ -24,7 +24,7 @@ class StubOcr:
 
 
 def client(replies: list[str], tmp_path: Path, **settings: object) -> TestClient:
-    s = Settings(db_path=tmp_path / "events.db", **settings)  # type: ignore[arg-type]
+    s = Settings(db_path=tmp_path / "events.db", llm_api_key="test", **settings)  # type: ignore[arg-type]
     return TestClient(create_app(s, Pipeline(StubOcr(), FakeProvider(replies))))
 
 

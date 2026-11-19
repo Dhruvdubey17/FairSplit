@@ -1,6 +1,8 @@
 from pathlib import Path
-from typing import Literal
+from typing import Literal, Self
+from urllib.parse import urlparse
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -19,3 +21,13 @@ class Settings(BaseSettings):
     retry: bool = True
     db_path: Path = Path("fairsplit.db")
     max_upload_mb: int = 10
+
+    @model_validator(mode="after")
+    def _hosted_needs_key(self) -> Self:
+        local = urlparse(self.llm_base_url).hostname in ("localhost", "127.0.0.1")
+        if self.llm_provider == "openai" and not self.llm_api_key and not local:
+            raise ValueError(
+                f"{self.llm_base_url} needs FAIRSPLIT_LLM_API_KEY. Set it in .env, or set "
+                "FAIRSPLIT_LLM_PROVIDER=ollama to run the model locally"
+            )
+        return self

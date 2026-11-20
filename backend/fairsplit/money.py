@@ -10,6 +10,11 @@ _EXPONENTS = {
 }  # fmt: skip
 
 
+# 15 digits of minor units stays a safe integer in JavaScript. Anything longer is a model
+# repeating digits or a barcode, and would overflow Decimal's 28-digit precision.
+MAX_DIGITS = 15
+
+
 def exponent_for(currency: str | None) -> int:
     return _EXPONENTS.get((currency or "").upper(), 2)
 
@@ -37,6 +42,8 @@ def parse_amount(text: str | None, exponent: int) -> int | None:
         if not is_grouping:
             whole, fraction = head, tail
     digits = re.sub(r"\D", "", whole) or "0"
+    if len(digits.lstrip("0")) + exponent > MAX_DIGITS:
+        return None
     value = Decimal(f"{digits}.{fraction or '0'}").scaleb(exponent)
     minor = int(value.quantize(Decimal(1), rounding=ROUND_HALF_UP))
     return -minor if negative else minor

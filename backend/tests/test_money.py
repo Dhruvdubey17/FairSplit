@@ -29,9 +29,14 @@ from fairsplit.money import exponent_for, format_amount, parse_amount
         ("12,-", 2, 1200),
         ("5.000-", 0, -5000),
         ("- 3.00", 2, -300),
+        # A model stuck repeating digits, or a barcode, is not an amount.
+        ("1" * 40, 0, None),
+        ("9" * 30 + ".5", 2, None),
+        ("1" * 16, 0, None),
+        ("123,456,789,012.34", 2, 12345678901234),
     ],
 )
-def test_parse_amount(text: str, exponent: int, expected: int) -> None:
+def test_parse_amount(text: str, exponent: int, expected: int | None) -> None:
     assert parse_amount(text, exponent) == expected
 
 

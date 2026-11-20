@@ -68,7 +68,7 @@ server:  decode -> preprocess -> OCR -> model -> validate -> reconcile -> retry 
 ## Limitations
 
 - With the default settings, the receipt's OCR text is sent to Groq. The photo stays on your server. Use the Ollama settings to keep everything local, at lower accuracy.
-- Groq's free tier allows 200,000 tokens a day for this model, shared by everyone using one server. One CORD receipt's prompt measured 683 tokens before the answer, and a retry sends a second, longer prompt.
+- Groq's free tier allows 200,000 tokens and 1,000 requests a day for this model, shared by everyone using one server. One CORD receipt's prompt measured 683 tokens before the answer, and a retry sends a second, longer prompt.
 - The server reads one receipt at a time, because the OCR models are not thread safe.
 - The phone and the server must be on the same network. There is no offline mode and no on-device OCR, which would need a custom build instead of Expo Go.
 - Accuracy is measured on Indonesian (CORD) and Malaysian (SROIE) receipts. Results on other receipt styles are TBD until the own-receipts set is labelled.

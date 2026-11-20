@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import fc from "fast-check";
-import { formatMoney, parseMoneyInput } from "./money";
+import { exponentFor, formatMoney, parseMoneyInput } from "./money";
 
 describe("parseMoneyInput", () => {
   it.each([
@@ -41,5 +41,15 @@ describe("formatMoney", () => {
         return parseMoneyInput(formatMoney(n, e), e) === n;
       }),
     );
+  });
+});
+
+describe("exponentFor", () => {
+  it("matches the backend's table, two decimals unless listed", () => {
+    expect(exponentFor("IDR")).toBe(0);
+    expect(exponentFor("jpy")).toBe(0);
+    expect(exponentFor("KWD")).toBe(3);
+    expect(exponentFor("USD")).toBe(2);
+    expect(exponentFor(null)).toBe(2);
   });
 });

@@ -140,5 +140,5 @@ function validate(input: SplitInput): void {
   }
 }
 
-export { formatMoney, parseMoneyInput } from "./money";
+export { exponentFor, formatMoney, parseMoneyInput } from "./money";
 export { reconcile, type Receipt, type ReceiptItem, type Reconciliation } from "./reconcile";

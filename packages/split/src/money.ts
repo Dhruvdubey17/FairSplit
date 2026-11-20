@@ -28,3 +28,13 @@ export function formatMoney(minor: number, exponent: number): string {
   const whole = digits.slice(0, digits.length - exponent).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
   return exponent > 0 ? `${sign}${whole}.${digits.slice(-exponent)}` : `${sign}${whole}`;
 }
+
+// Same table as backend/fairsplit/money.py, so a receipt typed in offline gets the right decimals.
+const EXPONENTS: Record<string, number> = {
+  IDR: 0, JPY: 0, KRW: 0, VND: 0, CLP: 0, ISK: 0, UGX: 0, PYG: 0,
+  BHD: 3, JOD: 3, KWD: 3, OMR: 3, TND: 3,
+};
+
+export function exponentFor(currency: string | null | undefined): number {
+  return EXPONENTS[(currency ?? "").toUpperCase()] ?? 2;
+}

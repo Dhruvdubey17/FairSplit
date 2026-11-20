@@ -17,6 +17,16 @@ describe("Summary", () => {
     expect(screen.getByLabelText("Total 50,600 IDR")).toBeTruthy();
   });
 
+  it("shows an added tip as a tip, not as a difference from the receipt", async () => {
+    await render(<Summary />, {
+      wrapper: withDraft({ id: "s3", assignments: assigned, tip: { kind: "percent", percent: 10 } }),
+    });
+    // 10% of the 46,000 in items is 4,600 on top of the printed 50,600.
+    expect(screen.getByLabelText("Total 55,200 IDR")).toBeTruthy();
+    expect(screen.getByText("Receipt 50,600 + tip 4,600")).toBeTruthy();
+    expect(screen.queryByText(/The receipt printed/)).toBeNull();
+  });
+
   it("shares a plain-text summary", async () => {
     const share = jest.spyOn(Share, "share").mockResolvedValue({ action: "sharedAction", activityType: undefined });
     await render(<Summary />, { wrapper: withDraft({ id: "s2", assignments: assigned }) });

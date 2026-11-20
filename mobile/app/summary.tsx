@@ -56,7 +56,11 @@ export default function Summary() {
   const money = (n: number) => formatMoney(n, e);
   const initials = initialsByPerson(people);
   const text = summaryText(done, receipt, people);
-  const printedDiffers = receipt.total !== null && receipt.total !== done.total;
+  // The group's tip replaces the printed one, so compare the receipt with the split minus that swap.
+  const tipTotal = done.people.reduce((s, r) => s + r.tip, 0);
+  const asPrinted = done.total - tipTotal + receipt.tip;
+  const printedDiffers = receipt.total !== null && receipt.total !== asPrinted;
+  const tipAdded = tipTotal !== receipt.tip;
 
   return (
     <View style={styles.screen}>
@@ -67,10 +71,17 @@ export default function Summary() {
             {money(done.total)} <Text style={type.caption}>{receipt.currency}</Text>
           </Text>
         </View>
+        {tipAdded && (
+          <Text style={[type.caption, styles.note]}>
+            {receipt.tip > 0
+              ? `Receipt ${money(asPrinted)} with its tip of ${money(receipt.tip)} changed to ${money(tipTotal)}`
+              : `Receipt ${money(asPrinted)} + tip ${money(tipTotal)}`}
+          </Text>
+        )}
         {printedDiffers && (
           <Text style={[type.caption, styles.note]}>
             The receipt printed {money(receipt.total ?? 0)}. This split uses the lines as checked, which come to{" "}
-            {money(done.total)}.
+            {money(asPrinted)}.
           </Text>
         )}
 
@@ -99,8 +110,8 @@ export default function Summary() {
                 <Text style={type.moneyLarge}>{money(row.total)}</Text>
               </View>
               <View style={styles.parts}>
-                {parts.map(([label, v]) => (
-                  <View key={label} style={styles.part}>
+                {parts.map(([label, v], i) => (
+                  <View key={label} style={[styles.part, i === parts.length - 1 && styles.lastPart]}>
                     <Text style={type.caption}>{label}</Text>
                     <Text style={[type.money, { fontSize: 15 }]}>{money(v)}</Text>
                   </View>
@@ -163,5 +174,6 @@ const styles = StyleSheet.create({
     borderRightColor: color.rule,
     gap: 2,
   },
+  lastPart: { borderRightWidth: 0 },
   row: { flexDirection: "row", justifyContent: "space-around" },
 });

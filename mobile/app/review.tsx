@@ -16,7 +16,7 @@ const CHARGES: { key: Charge; label: string; optional?: boolean }[] = [
   { key: "discount", label: "Discount" },
   { key: "tax", label: "Tax" },
   { key: "service_charge", label: "Service charge" },
-  { key: "tip", label: "Tip on the receipt" },
+  { key: "tip", label: "Printed tip" },
   { key: "total", label: "Total", optional: true },
 ];
 
@@ -35,7 +35,7 @@ export default function Review() {
   const canContinue = named.length > 0 && (check.ok || draft.acceptedDifference);
 
   const next = () => {
-    // A blank line nobody named can't be assigned, so it goes.
+    // A blank line nobody named can’t be assigned, so it goes.
     setReceipt({ items: named });
     update((d) => ({ tip: d.tip.kind === "receipt" ? { kind: "receipt", amount: receipt.tip } : d.tip }));
     router.push("/people");
@@ -141,7 +141,7 @@ export default function Review() {
       </ScrollView>
       <ActionBar>
         <PrimaryButton
-          label="Who's splitting?"
+          label="Who’s splitting?"
           icon="arrow-right"
           disabled={!canContinue}
           onPress={next}
@@ -182,7 +182,7 @@ const styles = StyleSheet.create({
   headRow: {
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: space.lg,
+    paddingLeft: space.lg, // no right padding: the remove column ends the row, as in the lines below
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: color.rule,
     paddingBottom: space.xs,
@@ -200,8 +200,10 @@ const styles = StyleSheet.create({
   qty: { width: 44, minHeight: hit, textAlign: "center" },
   remove: { width: hit, height: hit, alignItems: "center", justifyContent: "center" },
   add: { alignItems: "flex-start", paddingHorizontal: space.sm },
+  // Ends where the price column ends, so every amount on the screen lines up.
   charges: {
-    marginHorizontal: space.lg,
+    marginLeft: space.lg,
+    marginRight: hit,
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: color.rule,
     paddingTop: space.sm,

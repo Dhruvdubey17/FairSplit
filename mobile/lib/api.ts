@@ -43,7 +43,7 @@ export async function parseReceipt(photo: Photo, currency: string | null): Promi
     throw new ParseError(
       abort.signal.aborted
         ? "Reading the receipt took over two minutes, so it was stopped."
-        : `Couldn't reach the FairSplit server at ${API_URL}. Check the phone is on the same Wi-Fi as the server.`,
+        : `Couldn’t reach the FairSplit server at ${API_URL}. Check the phone is on the same Wi-Fi as the server.`,
     );
   } finally {
     clearTimeout(timer);
@@ -60,7 +60,7 @@ export async function parseReceipt(photo: Photo, currency: string | null): Promi
 export function toParsed(data: unknown): Parsed {
   const r = data as Partial<Receipt & { warnings: string[] }> | null;
   if (!r || !Array.isArray(r.items) || typeof r.currency !== "string") {
-    throw new ParseError("The server sent a reply the app doesn't understand.");
+    throw new ParseError("The server sent a reply the app doesn’t understand.");
   }
   const receipt: Receipt = {
     merchant: r.merchant ?? null,

@@ -26,10 +26,10 @@ export default function RootLayout() {
         <Stack.Screen name="camera" options={{ headerShown: false, presentation: "fullScreenModal" }} />
         <Stack.Screen name="processing" options={{ title: "Reading", gestureEnabled: false }} />
         <Stack.Screen name="review" options={{ title: "Check the receipt" }} />
-        <Stack.Screen name="people" options={{ title: "Who's splitting" }} />
+        <Stack.Screen name="people" options={{ title: "Who’s splitting" }} />
         <Stack.Screen name="assign" options={{ title: "Who had what" }} />
         <Stack.Screen name="tip" options={{ title: "Tip" }} />
-        <Stack.Screen name="summary" options={{ title: "Everyone's share" }} />
+        <Stack.Screen name="summary" options={{ title: "Everyone’s share" }} />
       </Stack>
     </SplitProvider>
   );

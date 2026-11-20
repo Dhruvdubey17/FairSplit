@@ -10,11 +10,12 @@ interface Props {
   label: string;
   /** Empty means "not printed" (null) instead of zero. */
   optional?: boolean;
+  placeholder?: string;
   style?: TextStyle;
 }
 
 /** An amount edited as text and committed as integer minor units when the field is left. */
-export function MoneyField({ value, exponent, onChange, label, optional, style }: Props) {
+export function MoneyField({ value, exponent, onChange, label, optional, placeholder, style }: Props) {
   const shown = value === null ? "" : formatMoney(value, exponent);
   const [text, setText] = useState<string | null>(null); // null while not editing
   const commit = () => {
@@ -31,7 +32,7 @@ export function MoneyField({ value, exponent, onChange, label, optional, style }
       onChangeText={setText}
       onBlur={commit}
       onSubmitEditing={commit}
-      placeholder={optional ? "not printed" : formatMoney(0, exponent)}
+      placeholder={placeholder ?? (optional ? "not printed" : formatMoney(0, exponent))}
       placeholderTextColor={color.faint}
       keyboardType={exponent > 0 ? "decimal-pad" : "number-pad"}
       returnKeyType="done"

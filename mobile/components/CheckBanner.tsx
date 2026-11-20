@@ -32,7 +32,7 @@ export function CheckBanner({ check, exponent, hasPrintedTotal, accepted, onAcce
         <Text style={[type.label, styles.text]}>
           {check.diff !== 0
             ? `Off by ${formatMoney(Math.abs(check.diff), exponent)} from the printed total`
-            : "Some lines don't add up"}
+            : "Some lines don’t add up"}
         </Text>
       </View>
       {check.messages.map((m) => (

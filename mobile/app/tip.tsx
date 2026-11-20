@@ -62,7 +62,7 @@ export default function TipScreen() {
             <Option key={o.key} label={o.label} detail={o.detail} selected={choice === o.key} onPress={() => setTip(o.tip)} />
           ))}
           <Option
-            label="Other percent"
+            label="Other"
             selected={choice === "custom"}
             onPress={() => setCustom(customText || "10")}
             input={
@@ -89,6 +89,7 @@ export default function TipScreen() {
                 value={tip.kind === "fixed" ? tip.amount : null}
                 exponent={e}
                 optional
+                placeholder={formatMoney(0, e)}
                 onChange={(v) => setTip({ kind: "fixed", amount: v ?? 0 })}
               />
             }
@@ -100,7 +101,7 @@ export default function TipScreen() {
           <Text style={type.body}>Tip</Text>
           <Text style={type.moneyLarge}>{formatMoney(amount, e)}</Text>
         </View>
-        <PrimaryButton label="See everyone's share" icon="arrow-right" onPress={() => router.push("/summary")} />
+        <PrimaryButton label="See everyone’s share" icon="arrow-right" onPress={() => router.push("/summary")} />
       </ActionBar>
     </View>
   );

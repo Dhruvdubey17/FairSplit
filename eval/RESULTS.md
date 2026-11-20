@@ -10,7 +10,7 @@ Every number here is generated from a file in `eval/results/` by `make eval` (or
 - Total accuracy: the extracted printed total equals the labelled total.
 - Reconciles: the extracted receipt passes all three reconciliation rules. Only 84 of the 100 CORD ground-truth labels pass them. The check runs on the extracted receipt alone, so a prediction can reconcile where its label does not, and this rate can go above 84%.
 - The app sends the phone's currency as a hint, so the eval passes IDR the same way.
-- Latency: OCR time is measured on the first run, then cached; LLM time is measured on every run. End to end is OCR plus LLM, on the machine listed in the result file. p50 and p95 are nearest-rank.
+- Latency: OCR time is measured on the first run, then cached; LLM time is measured on every run. For the hosted model, LLM time includes any waits for Groq's free-tier rate limits. End to end is OCR plus LLM, on the machine listed in the result file. p50 and p95 are nearest-rank.
 
 <!-- tables:start -->
 ### OCR engines on CORD (does the OCR text contain each item's name and price?)
@@ -18,6 +18,7 @@ Every number here is generated from a file in `eval/results/` by `make eval` (or
 | OCR | Preprocess | Item found | Name found | Price found | p50 | p95 |
 |---|---|---|---|---|---|---|
 | doctr | yes | 98.0% | 100.0% | 98.0% | 1.5 s | 2.7 s |
+| doctr | no | 99.2% | 100.0% | 99.2% | 1.9 s | 3.2 s |
 | paddle | yes | 98.4% | 100.0% | 98.4% | 5.4 s | 16.4 s |
 | tesseract | yes | 32.9% | 67.1% | 37.0% | 0.2 s | 0.5 s |
 
@@ -27,6 +28,7 @@ Every number here is generated from a file in `eval/results/` by `make eval` (or
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | doctr | llama3.2:3b |  | 60.4% | 60.4% | 50.1% | 76.0% | 94.4% | 56.8% | 45.0% | 57.0% | 22.6 s | 84.9 s |
 | doctr | qwen/qwen3.8-27b |  | 88.8% | 87.8% | 87.4% | 90.2% | 95.7% | 97.9% | 89.0% | 24.0% | 11.6 s | 30.0 s |
+| doctr | qwen/qwen3.8-27b | prompt-sublines | 88.0% | 88.2% | 86.9% | 89.0% | 94.8% | 97.9% | 87.0% | 21.0% | 10.6 s | 29.6 s |
 | doctr | qwen3:4b |  | 67.8% | 63.2% | 64.8% | 71.1% | 82.5% | 85.3% | 43.0% | 64.0% | 19.3 s | 72.1 s |
 | paddle | llama3.2:3b |  | 64.2% | 66.1% | 56.9% | 73.6% | 93.3% | 56.8% | 43.0% | 62.0% | 19.9 s | 65.1 s |
 | paddle | qwen/qwen3.8-27b |  | 90.7% | 89.6% | 88.7% | 92.7% | 98.3% | 96.8% | 88.0% | 22.0% | 16.3 s | 36.6 s |
@@ -42,3 +44,11 @@ TBD
 <!-- tables:end -->
 
 ## Iteration log
+
+Newest last. Each entry names the result files it compares.
+
+1. 2026-11-19, baselines. Six runs: {paddle, doctr} x {llama3.2:3b, qwen3:4b, qwen/qwen3.8-27b}. The 27B model runs on Groq's free tier through the OpenAI-compatible provider. The local models run on Ollama. The 27B model beats both local models by more than 20 points of item F1 with either OCR engine. With the 27B model, doctr scores 88.8% item F1 against paddle's 90.7%, with 97.9% against 96.8% total accuracy, at 11.6 s p50 end to end against 16.3 s. Default set to doctr with the 27B model. Best local pair: doctr with qwen3:4b, 67.8% item F1 and 85.3% total accuracy.
+2. 2026-11-19, metric fix. Price accuracy paired items by name alone, so two lines with the same name could swap prices. It now pairs exact-price matches first. Every result was rescored from its saved predictions. Only price accuracy changed, for example paddle with the 27B model went from 95.7% to 98.3%.
+3. 2026-11-19, reconcile rule change. The line check now allows a unit price worked out from the line total to be off by half a unit per item. Runs from here on retry less often, so compare their retry rate and latency only with each other, not with the baselines. "F1 no retry" does not depend on this rule.
+4. 2026-11-19, prompt: leave out zero-priced sub-lines (`cord__doctr__qwen-qwen3.8-27b__prompt-sublines`). About a third of the 27B model's extra items were toppings or set parts priced 0. One prompt rule asked the model to leave them out. Zero-priced items in its answers went from 14 to 12, and F1 no retry went from 87.8% to 88.2%, one item. That is too small to tell apart from run-to-run variation without a repeat run, so the prompt was reverted.
+5. 2026-11-19, crash found by the eval. The first run without preprocessing stopped at receipt 61: on a retry the model returned a discount with more than 28 digits, and `Decimal` raised an error the pipeline did not catch. Amounts over 15 digits now count as "not an amount". The restarted run then hit Groq's free-tier cap of 200,000 tokens per day, which this day's runs had used up. It runs again once the quota is back.

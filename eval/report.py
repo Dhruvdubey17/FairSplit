@@ -86,6 +86,24 @@ def sroie_table() -> str:
     return table(["OCR", "Model", "Receipts", "Total acc.", "p50"], rows) if rows else "TBD"
 
 
+def latency_table() -> str:
+    rows = [
+        [
+            r["ocr"],
+            r["model"],
+            str(r["receipts"]),
+            str(r["errors"]),
+            sec(r["latency_ms"]["client"]["p50"]),
+            sec(r["latency_ms"]["client"]["p95"]),
+            sec(r["latency_ms"]["ocr"]["p50"]),
+            sec(r["latency_ms"]["llm"]["p50"]),
+        ]
+        for r in load("latency__*.json")
+    ]
+    header = ["OCR", "Model", "Receipts", "Errors", "p50", "p95", "OCR p50", "LLM p50"]
+    return table(header, rows) if rows else "TBD"
+
+
 def generated() -> str:
     return "\n\n".join(
         [
@@ -93,6 +111,8 @@ def generated() -> str:
             ocr_table(),
             "### Full pipeline on CORD v2 test (100 receipts)",
             pipeline_table("cord"),
+            "### Photo to receipt through the API (1600 px JPEG, as the app uploads it)",
+            latency_table(),
             "### SROIE (totals only: it has no line-item labels)",
             sroie_table(),
             "### Own receipts",

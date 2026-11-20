@@ -1,0 +1,28 @@
+import { fireEvent, render, screen } from "@testing-library/react-native";
+import { Share } from "react-native";
+import Summary from "../app/summary";
+import { withDraft } from "../test/fixtures";
+
+jest.mock("expo-router", () => ({ router: { dismissAll: jest.fn() } }));
+jest.mock("expo-clipboard", () => ({ setStringAsync: jest.fn(async () => true) }));
+
+const assigned = { i1: { a: 1 }, i2: { a: 1, b: 1 }, i3: { b: 1 } };
+
+describe("Summary", () => {
+  it("gives each person a share that adds up to the receipt, tax included", async () => {
+    await render(<Summary />, { wrapper: withDraft({ id: "s1", assignments: assigned }) });
+    // Alex: 13,000 + 12,000 = 25,000 of 46,000 items, so 2,500 of the 4,600 tax.
+    expect(screen.getByLabelText(/^Alex Kim owes 27,500\. Items 25,000, Tax 2,500$/)).toBeTruthy();
+    expect(screen.getByLabelText(/^Bo owes 23,100\. Items 21,000, Tax 2,100$/)).toBeTruthy();
+    expect(screen.getByLabelText("Total 50,600 IDR")).toBeTruthy();
+  });
+
+  it("shares a plain-text summary", async () => {
+    const share = jest.spyOn(Share, "share").mockResolvedValue({ action: "sharedAction", activityType: undefined });
+    await render(<Summary />, { wrapper: withDraft({ id: "s2", assignments: assigned }) });
+    await fireEvent.press(screen.getByRole("button", { name: "Share with the group" }));
+    expect(share).toHaveBeenCalledWith({
+      message: "Tous les Jours\nAlex Kim: 27,500\nBo: 23,100\nTotal: 50,600",
+    });
+  });
+});

@@ -27,6 +27,13 @@ describe("Summary", () => {
     expect(screen.queryByText(/The receipt printed/)).toBeNull();
   });
 
+  it("gives every person the same columns, so they line up down the page", async () => {
+    // Alex had everything, so Bo pays no tax; Bo still gets a Tax column of 0.
+    const all = { i1: { a: 1 }, i2: { a: 1 }, i3: { a: 1 } };
+    await render(<Summary />, { wrapper: withDraft({ id: "s4", assignments: all }) });
+    expect(screen.getByLabelText(/^Bo owes 0\. Items 0, Tax 0$/)).toBeTruthy();
+  });
+
   it("shares a plain-text summary", async () => {
     const share = jest.spyOn(Share, "share").mockResolvedValue({ action: "sharedAction", activityType: undefined });
     await render(<Summary />, { wrapper: withDraft({ id: "s2", assignments: assigned }) });

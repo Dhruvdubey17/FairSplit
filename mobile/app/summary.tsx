@@ -1,4 +1,4 @@
-import { formatMoney, reconcile } from "@fairsplit/split";
+import { formatMoney, reconcile, type PersonTotal } from "@fairsplit/split";
 import { setStringAsync } from "expo-clipboard";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
@@ -11,6 +11,13 @@ import { useSplit } from "../lib/state";
 import { saveRecent, sessionIdFor } from "../lib/storage";
 import { color, space, type } from "../lib/theme";
 
+const COLUMNS: [string, (r: PersonTotal) => number][] = [
+  ["Items", (r) => r.items],
+  ["Tax", (r) => r.tax],
+  ["Service", (r) => r.serviceCharge],
+  ["Tip", (r) => r.tip],
+  ["Discount", (r) => -r.discount],
+];
 const MAX_EVENT_MS = 60 * 60 * 1000; // the server ignores anything longer, and so does the count
 const recorded = new Set<string>(); // splits already saved and counted in this app session
 
@@ -59,6 +66,8 @@ export default function Summary() {
   // The group's tip replaces the printed one, so compare the receipt with the split minus that swap.
   const tipTotal = done.people.reduce((s, r) => s + r.tip, 0);
   const asPrinted = done.total - tipTotal + receipt.tip;
+  // Every person gets the same columns: any charge somebody pays, so the figures line up.
+  const columns = COLUMNS.filter(([label, value]) => label === "Items" || done.people.some((r) => value(r) !== 0));
   const printedDiffers = receipt.total !== null && receipt.total !== asPrinted;
   const tipAdded = tipTotal !== receipt.tip;
 
@@ -88,13 +97,7 @@ export default function Summary() {
         {done.people.map((row) => {
           const person = people.find((p) => p.id === row.person);
           if (!person) return null;
-          const parts = [
-            ["Items", row.items],
-            ["Tax", row.tax],
-            ["Service", row.serviceCharge],
-            ["Tip", row.tip],
-            ["Discount", -row.discount],
-          ].filter(([label, v]) => label === "Items" || v !== 0) as [string, number][];
+          const parts = columns.map(([label, value]) => [label, value(row)] as const);
           return (
             <View
               key={person.id}
@@ -112,8 +115,12 @@ export default function Summary() {
               <View style={styles.parts}>
                 {parts.map(([label, v], i) => (
                   <View key={label} style={[styles.part, i === parts.length - 1 && styles.lastPart]}>
-                    <Text style={type.caption}>{label}</Text>
-                    <Text style={[type.money, { fontSize: 15 }]}>{money(v)}</Text>
+                    <Text style={type.caption} numberOfLines={1}>
+                      {label}
+                    </Text>
+                    <Text style={[type.money, { fontSize: 15 }]} numberOfLines={1} adjustsFontSizeToFit>
+                      {money(v)}
+                    </Text>
                   </View>
                 ))}
               </View>
@@ -166,12 +173,13 @@ const styles = StyleSheet.create({
   },
   personHead: { flexDirection: "row", alignItems: "center", gap: space.md },
   // Boarding-pass segments: one column per charge, hairlines between.
-  parts: { flexDirection: "row", flexWrap: "wrap", marginLeft: 36 + space.md },
-  // Fixed columns, so each charge lines up down the page from person to person.
+  parts: { flexDirection: "row" },
+  // Equal shares of the row, the same set for everyone, so each charge lines up down the page
+  // and up to five columns still fit one line on a phone.
   part: {
-    width: 84,
-    paddingRight: space.sm,
-    marginRight: space.sm,
+    flex: 1,
+    paddingRight: 6,
+    marginRight: 6,
     borderRightWidth: StyleSheet.hairlineWidth,
     borderRightColor: color.rule,
     gap: 2,

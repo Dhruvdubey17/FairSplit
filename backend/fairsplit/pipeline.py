@@ -33,6 +33,10 @@ class ExtractionError(RuntimeError):
     pass
 
 
+class ModelUnreachable(ExtractionError):
+    """The model never answered, so nothing is known about this receipt."""
+
+
 @dataclass
 class Outcome:
     receipt: Receipt
@@ -110,7 +114,12 @@ class Pipeline:
         if self.retry and (first is None or not _ok(first)):
             retried = True
             problems = [problem] if first is None else _problems(first)
-            second, _, problem = self._attempt(retry_prompt(lines, raw, problems), currency)
+            try:
+                second, _, problem = self._attempt(retry_prompt(lines, raw, problems), currency)
+            except ModelUnreachable:
+                if best is None:
+                    raise
+                second = None
             if second is not None and (best is None or _distance(second) < _distance(best)):
                 best = second
         if best is None:
@@ -128,7 +137,7 @@ class Pipeline:
         try:
             raw = self.llm.extract(SYSTEM, user, SCHEMA)
         except LlmError as e:
-            return None, raw, f"The model could not be reached ({str(e)[:200]})"
+            raise ModelUnreachable(f"The model could not be reached ({str(e)[:200]})") from e
         try:
             receipt = to_receipt(Extraction.model_validate_json(raw), currency)
         except (ValidationError, ValueError) as e:

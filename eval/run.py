@@ -29,7 +29,7 @@ from fairsplit.llm import get_provider
 from fairsplit.money import parse_amount
 from fairsplit.ocr import get_engine
 from fairsplit.ocr.base import Box, OcrEngine, OcrLine
-from fairsplit.pipeline import ExtractionError, Pipeline
+from fairsplit.pipeline import ExtractionError, ModelUnreachable, Pipeline
 from fairsplit.preprocess import decode, preprocess
 from fairsplit.schema import Receipt
 
@@ -163,6 +163,9 @@ def run(args: argparse.Namespace) -> None:
                 pred, pred_first = outcome.receipt, outcome.first
                 retried += outcome.retried
                 f_ms = outcome.first_ms
+            except ModelUnreachable as e:
+                # A dropped network or a spent quota says nothing about the receipt.
+                raise SystemExit(f"\nStopped at {sample_id}, no result written: {e}") from e
             except ExtractionError:
                 pred = pred_first = None
                 failures += 1

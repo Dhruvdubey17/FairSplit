@@ -6,7 +6,7 @@ import pytest
 
 from fairsplit.llm import FakeProvider
 from fairsplit.ocr.base import Box, OcrLine
-from fairsplit.pipeline import SCHEMA, ExtractionError, Pipeline, to_receipt
+from fairsplit.pipeline import SCHEMA, ExtractionError, ModelUnreachable, Pipeline, to_receipt
 from fairsplit.schema import Extraction
 
 LINES = [
@@ -161,6 +161,13 @@ def test_the_pipeline_passes_the_hint_through() -> None:
 
 
 def test_an_unreachable_model_is_not_reported_as_bad_json() -> None:
-    with pytest.raises(ExtractionError, match="could not be reached") as e:
-        Pipeline(StubOcr(), FakeProvider([]), retry=False).structure(LINES)
+    llm = FakeProvider([])
+    with pytest.raises(ModelUnreachable, match="could not be reached") as e:
+        Pipeline(StubOcr(), llm).structure(LINES)
     assert "JSON" not in str(e.value)
+    assert len(llm.calls) == 1  # no point asking again; rate limits are retried below this
+
+
+def test_a_retry_that_cannot_reach_the_model_keeps_the_first_answer() -> None:
+    outcome = Pipeline(StubOcr(), FakeProvider([reply(total="18.00")])).structure(LINES)
+    assert outcome.retried and outcome.receipt.total == 1800

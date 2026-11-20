@@ -1,17 +1,24 @@
-import { router } from "expo-router";
+import { router, Stack } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Image, StyleSheet, Text, View } from "react-native";
 import { ActionBar, PrimaryButton, QuietButton } from "../components/Buttons";
-import { ParseError, parseReceipt } from "../lib/api";
+import { ParseError, parseReceipt, type ParseFailure } from "../lib/api";
 import { localCurrency } from "../lib/photo";
 import { emptyReceipt } from "../lib/receipt";
 import { useSplit } from "../lib/state";
 import { color, radius, space, type } from "../lib/theme";
 
+const HEADINGS: Record<ParseFailure, string> = {
+  setup: "The app has no server yet",
+  network: "Couldn’t reach the server",
+  timeout: "Reading took too long",
+  server: "Couldn’t read the receipt",
+};
+
 export default function Processing() {
   const { draft, update } = useSplit();
   const [attempt, setAttempt] = useState(0);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ message: string; kind: ParseFailure } | null>(null);
   const [seconds, setSeconds] = useState(0);
   const photo = draft.photo;
 
@@ -25,7 +32,12 @@ export default function Processing() {
         router.replace("/review");
       })
       .catch((e: unknown) => {
-        if (!cancelled) setError(e instanceof ParseError ? e.message : "Something went wrong reading the receipt.");
+        if (cancelled) return;
+        setError(
+          e instanceof ParseError
+            ? { message: e.message, kind: e.kind }
+            : { message: "Something went wrong reading the receipt.", kind: "server" },
+        );
       });
     return () => {
       cancelled = true;
@@ -48,12 +60,14 @@ export default function Processing() {
 
   return (
     <View style={styles.screen}>
+      {/* Back is off while reading so a half-finished upload is not abandoned by a stray swipe. */}
+      <Stack.Screen options={{ title: error ? "Not read" : "Reading", gestureEnabled: error !== null }} />
       <View style={styles.body}>
         {photo && <Image source={{ uri: photo.uri }} style={styles.photo} resizeMode="cover" accessible={false} />}
         {error ? (
           <View style={styles.message} accessibilityLiveRegion="polite">
-            <Text style={type.heading}>Couldn’t read the receipt</Text>
-            <Text style={[type.body, { color: color.muted }]}>{error}</Text>
+            <Text style={type.heading}>{HEADINGS[error.kind]}</Text>
+            <Text style={[type.body, { color: color.muted }]}>{error.message}</Text>
             <Text style={[type.body, { color: color.muted }]}>
               You can try again, or type the lines in yourself. The split works without the server.
             </Text>

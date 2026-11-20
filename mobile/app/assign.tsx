@@ -88,7 +88,10 @@ export default function Assign() {
         renderItem={({ item }) => {
           const on = chipsOn(assignments, item.id, people);
           const everyone = assignments[item.id] === "everyone";
-          const who = everyone ? "everyone" : on.map((c) => c.person.name).join(", ") || "nobody yet";
+          const who = everyone
+            ? "everyone"
+            : on.map((c) => (c.shares > 1 ? `${c.person.name} ${c.shares} shares` : c.person.name)).join(", ") ||
+              "nobody yet";
           return (
             <Pressable
               accessibilityRole="button"
@@ -115,18 +118,24 @@ export default function Assign() {
                       <Text style={type.caption}>Everyone</Text>
                     </>
                   )}
-                  {!everyone &&
-                    on.map(({ person, shares }) => (
-                      <View key={person.id} style={styles.chipOn}>
-                        <Chip
-                          initials={initials[person.id] ?? ""}
-                          tone={person.color}
-                          size={26}
-                          drop={dropped === `${item.id}:${person.id}`}
-                        />
-                        {shares > 1 && <Text style={type.caption}>×{shares}</Text>}
-                      </View>
-                    ))}
+                  {!everyone && on.length > 0 && (
+                    <>
+                      <ChipStack
+                        size={26}
+                        max={8}
+                        chips={on.map(({ person }) => ({
+                          key: person.id,
+                          initials: initials[person.id] ?? "",
+                          tone: person.color,
+                          drop: dropped === `${item.id}:${person.id}`,
+                        }))}
+                      />
+                      {/* Uneven shares read in chip order, like 2:1. */}
+                      {on.some((c) => c.shares !== 1) && (
+                        <Text style={type.caption}>{on.map((c) => c.shares).join(":")}</Text>
+                      )}
+                    </>
+                  )}
                 </View>
               </View>
               <Text style={[type.money, styles.price]}>{formatMoney(item.total_price, e)}</Text>
@@ -138,7 +147,11 @@ export default function Assign() {
       <ActionBar>
         {unassigned.length > 0 && (
           <QuietButton
-            label={`Split the other ${unassigned.length} evenly`}
+            label={
+              unassigned.length === 1
+                ? "Split the last dish among everyone"
+                : `Split the other ${unassigned.length} among everyone`
+            }
             icon="users"
             onPress={() => apply(splitRestAmongEveryone(assignments, receipt))}
           />
@@ -171,7 +184,7 @@ export default function Assign() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.ground },
   railScroll: { flexGrow: 0, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.rule },
-  rail: { paddingHorizontal: space.md, paddingVertical: space.md, gap: space.xs },
+  rail: { paddingHorizontal: space.lg, paddingVertical: space.md, gap: space.xs },
   seat: { alignItems: "center", width: 84, paddingVertical: space.sm, borderRadius: radius.md, gap: 2 },
   seatName: { maxWidth: 76, marginTop: space.xs },
   lit: { backgroundColor: color.lit },
@@ -187,6 +200,6 @@ const styles = StyleSheet.create({
   },
   itemText: { flex: 1, gap: space.sm },
   chips: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space.sm, minHeight: 26 },
-  chipOn: { flexDirection: "row", alignItems: "center", gap: 2 },
-  price: { minWidth: 80, textAlign: "right" },
+  // Same line height as the dish name, so the price sits on its baseline.
+  price: { minWidth: 80, textAlign: "right", lineHeight: type.body.lineHeight },
 });

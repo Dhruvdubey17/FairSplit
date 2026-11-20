@@ -90,6 +90,7 @@ export default function TipScreen() {
                 exponent={e}
                 optional
                 placeholder={formatMoney(0, e)}
+                style={{ paddingRight: 0 }}
                 onChange={(v) => setTip({ kind: "fixed", amount: v ?? 0 })}
               />
             }

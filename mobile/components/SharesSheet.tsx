@@ -1,5 +1,5 @@
 import Feather from "@expo/vector-icons/Feather";
-import { formatMoney, type ReceiptItem, type Shares } from "@fairsplit/split";
+import { formatMoney, largestRemainder, type ReceiptItem, type Shares } from "@fairsplit/split";
 import { useState } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import type { Person } from "../lib/assign";
@@ -48,6 +48,9 @@ function Editor({
 }: Omit<Props, "item" | "shares"> & { item: ReceiptItem; start: Shares }) {
   const [shares, setShares] = useState<Shares>(start);
   const set = (id: string, n: number) => setShares((s) => ({ ...s, [id]: Math.max(0, Math.min(9, n)) }));
+  // What each person would pay for this dish, live, so 2:1 can be checked before Done.
+  const weights = people.map((p) => shares[p.id] ?? 0);
+  const amounts = weights.some((w) => w > 0) ? largestRemainder(item.total_price, weights) : weights;
   return (
     <View style={styles.sheet}>
       <View style={styles.head}>
@@ -63,14 +66,19 @@ function Editor({
         Shares set how the dish divides. Two shares pay twice what one share pays.
       </Text>
       <ScrollView>
-        {people.map((p) => {
+        {people.map((p, i) => {
           const n = shares[p.id] ?? 0;
           return (
             <View key={p.id} style={styles.row}>
               <Chip initials={initials[p.id] ?? ""} tone={p.color} size={32} />
-              <Text style={[type.body, { flex: 1 }]} numberOfLines={1}>
-                {p.name}
-              </Text>
+              <View style={{ flex: 1 }}>
+                <Text style={type.body} numberOfLines={1}>
+                  {p.name}
+                </Text>
+                <Text style={[type.money, { fontSize: 15, color: n > 0 ? color.text : color.faint }]}>
+                  {formatMoney(amounts[i] ?? 0, exponent)}
+                </Text>
+              </View>
               <Step icon="minus" label={`One share less for ${p.name}`} onPress={() => set(p.id, n - 1)} disabled={n === 0} />
               <Text style={[type.money, styles.count]} accessibilityLabel={`${p.name}: ${n} shares`}>
                 {n}

@@ -55,6 +55,7 @@ export default function Review() {
           hasPrintedTotal={receipt.total !== null}
           accepted={draft.acceptedDifference}
           onAccept={(acceptedDifference) => update({ acceptedDifference })}
+          empty={named.length === 0}
         />
         {draft.warnings.length > 0 && (
           <View style={styles.warnings}>
@@ -200,10 +201,10 @@ const styles = StyleSheet.create({
   qty: { width: 44, minHeight: hit, textAlign: "center" },
   remove: { width: hit, height: hit, alignItems: "center", justifyContent: "center" },
   add: { alignItems: "flex-start", paddingHorizontal: space.sm },
-  // Ends where the price column ends, so every amount on the screen lines up.
+  // The rule runs full width like the item rules; the amounts end where the price column ends.
   charges: {
-    marginLeft: space.lg,
-    marginRight: hit,
+    paddingLeft: space.lg,
+    paddingRight: hit,
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: color.rule,
     paddingTop: space.sm,

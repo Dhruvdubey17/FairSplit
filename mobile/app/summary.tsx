@@ -167,9 +167,11 @@ const styles = StyleSheet.create({
   personHead: { flexDirection: "row", alignItems: "center", gap: space.md },
   // Boarding-pass segments: one column per charge, hairlines between.
   parts: { flexDirection: "row", flexWrap: "wrap", marginLeft: 36 + space.md },
+  // Fixed columns, so each charge lines up down the page from person to person.
   part: {
-    paddingRight: space.md,
-    marginRight: space.md,
+    width: 84,
+    paddingRight: space.sm,
+    marginRight: space.sm,
     borderRightWidth: StyleSheet.hairlineWidth,
     borderRightColor: color.rule,
     gap: 2,

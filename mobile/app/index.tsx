@@ -10,6 +10,9 @@ import { useSplit } from "../lib/state";
 import { loadRecent, type RecentSplit } from "../lib/storage";
 import { color, space, type } from "../lib/theme";
 
+// Blank chips on the first-run screen: the app's one idea, before anyone is at the table.
+const WELCOME_CHIPS = (["red", "blue", "black", "white"] as const).map((tone) => ({ key: tone, initials: "", tone }));
+
 export default function Home() {
   const { start } = useSplit();
   const [recent, setRecent] = useState<RecentSplit[]>([]);
@@ -36,6 +39,7 @@ export default function Home() {
         ListHeaderComponent={recent.length > 0 ? <Text style={styles.section}>Recent splits</Text> : undefined}
         ListEmptyComponent={
           <View style={styles.empty}>
+            <ChipStack chips={WELCOME_CHIPS} size={44} />
             <Text style={type.heading}>One photo, everyone’s exact share.</Text>
             <Text style={[type.body, { color: color.muted }]}>
               Snap the receipt, put each person’s chip on what they had, and the tax and tip split to the
@@ -46,8 +50,12 @@ export default function Home() {
         renderItem={({ item }) => <RecentRow split={item} />}
       />
       <ActionBar>
-        <PrimaryButton label="Scan a receipt" icon="camera" onPress={() => router.push("/camera")} />
-        <QuietButton label="Pick a photo" icon="image" onPress={fromGallery} />
+        <View style={styles.actions}>
+          <View style={{ flex: 1 }}>
+            <PrimaryButton label="Scan a receipt" icon="camera" onPress={() => router.push("/camera")} />
+          </View>
+          <QuietButton label="Pick a photo" icon="image" onPress={fromGallery} />
+        </View>
       </ActionBar>
     </View>
   );
@@ -84,6 +92,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.ground },
   section: { ...type.caption, paddingHorizontal: space.lg, paddingTop: space.lg, paddingBottom: space.sm },
   empty: { paddingHorizontal: space.lg, paddingTop: space.xxl, gap: space.md, maxWidth: 520 },
+  actions: { flexDirection: "row", alignItems: "center", gap: space.sm },
   row: {
     flexDirection: "row",
     alignItems: "center",

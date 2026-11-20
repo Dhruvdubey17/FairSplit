@@ -24,7 +24,7 @@ export default function RootLayout() {
       >
         <Stack.Screen name="index" options={{ title: "FairSplit", headerLargeTitle: true }} />
         <Stack.Screen name="camera" options={{ headerShown: false, presentation: "fullScreenModal" }} />
-        <Stack.Screen name="processing" options={{ title: "Reading", gestureEnabled: false }} />
+        <Stack.Screen name="processing" options={{ title: "Reading" }} />
         <Stack.Screen name="review" options={{ title: "Check the receipt" }} />
         <Stack.Screen name="people" options={{ title: "Who’s splitting" }} />
         <Stack.Screen name="assign" options={{ title: "Who had what" }} />

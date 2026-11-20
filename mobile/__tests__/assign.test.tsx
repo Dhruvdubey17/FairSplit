@@ -17,7 +17,7 @@ describe("Assign", () => {
     await render(<Assign />, { wrapper: withDraft({ assignments: { i1: { a: 1 } } }) });
     const next = screen.getByRole("button", { name: "Add the tip" });
     expect(next).toBeDisabled();
-    await fireEvent.press(screen.getByRole("button", { name: "Split the other 2 evenly" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Split the other 2 among everyone" }));
     expect(next).toBeEnabled();
     expect(screen.getByLabelText(/^Redbean bread, 9,000, everyone/)).toBeTruthy();
   });

@@ -14,7 +14,16 @@ export interface Parsed {
   warnings: string[];
 }
 
-export class ParseError extends Error {}
+export type ParseFailure = "setup" | "network" | "timeout" | "server";
+
+export class ParseError extends Error {
+  constructor(
+    message: string,
+    readonly kind: ParseFailure = "server",
+  ) {
+    super(message);
+  }
+}
 
 /** Shrink the photo to a 1600 px JPEG, the size the backend's OCR was measured on. */
 export async function shrink(photo: Photo): Promise<string> {
@@ -28,7 +37,7 @@ export async function shrink(photo: Photo): Promise<string> {
 }
 
 export async function parseReceipt(photo: Photo, currency: string | null): Promise<Parsed> {
-  if (!API_URL) throw new ParseError("The app has no server address. Set EXPO_PUBLIC_API_URL in mobile/.env.");
+  if (!API_URL) throw new ParseError("The app has no server address. Set EXPO_PUBLIC_API_URL in mobile/.env.", "setup");
   const body = new FormData();
   // React Native's FormData takes a file as { uri, name, type }.
   body.append("image", { uri: await shrink(photo), name: "receipt.jpg", type: "image/jpeg" } as unknown as Blob);
@@ -40,11 +49,9 @@ export async function parseReceipt(photo: Photo, currency: string | null): Promi
   try {
     response = await fetch(`${API_URL}/receipts/parse`, { method: "POST", body, signal: abort.signal });
   } catch {
-    throw new ParseError(
-      abort.signal.aborted
-        ? "Reading the receipt took over two minutes, so it was stopped."
-        : `Couldn’t reach the FairSplit server at ${API_URL}. Check the phone is on the same Wi-Fi as the server.`,
-    );
+    throw abort.signal.aborted
+      ? new ParseError("Reading the receipt took over two minutes, so it was stopped.", "timeout")
+      : new ParseError(`Check the phone is on the same Wi-Fi as the server at ${API_URL}.`, "network");
   } finally {
     clearTimeout(timer);
   }

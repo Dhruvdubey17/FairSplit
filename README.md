@@ -18,7 +18,7 @@ Measured on the 100 receipts of the CORD v2 test set with doctr OCR and `qwen/qw
 
 - Latency is OCR plus model time on an Apple M3, before the API overhead. For the hosted model it includes waits for Groq's free-tier rate limits. The photo-to-receipt benchmark through the API is TBD.
 - The retry helps: one extra model call when a receipt does not add up raises item F1 from 87.8% to 88.8% with the default setup.
-- SROIE (Malaysian receipts, totals only): TBD.
+- SROIE, 361 Malaysian receipts scored on the total only: 91.1% total accuracy with doctr and the local qwen3:4b. The default hosted model on SROIE is TBD.
 - Own receipts: TBD.
 - Real groups using it: TBD (counted by `/stats`).
 
@@ -72,6 +72,7 @@ server:  decode -> preprocess -> OCR -> model -> validate -> reconcile -> retry 
 - The server reads one receipt at a time, because the OCR models are not thread safe.
 - The phone and the server must be on the same network. There is no offline mode and no on-device OCR, which would need a custom build instead of Expo Go.
 - Accuracy is measured on Indonesian (CORD) and Malaysian (SROIE) receipts. Results on other receipt styles are TBD until the own-receipts set is labelled.
+- Prices that already include tax, as on receipts with GST or VAT, fail the check because the printed tax gets added on top. The review screen flags the difference, and clearing the tax field fixes it. On SROIE this was 150 of 361 receipts.
 - 16 of the 100 CORD ground-truth labels do not pass the reconciliation rules themselves, so some correct readings get flagged for review.
 - Recent splits are stored on the phone only. There are no accounts or sync.
 

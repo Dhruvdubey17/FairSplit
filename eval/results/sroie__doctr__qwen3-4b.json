@@ -1,0 +1,73 @@
+{
+  "dataset": "sroie",
+  "ocr": "doctr",
+  "model": "qwen3:4b",
+  "provider": "ollama",
+  "base_url": "http://localhost:11434",
+  "tag": "",
+  "preprocess": true,
+  "currency_hint": true,
+  "date": "2026-11-20",
+  "env": {
+    "chip": "Apple M3",
+    "os": "macOS 26.1",
+    "python": "3.12.13",
+    "ollama": "0.40.16",
+    "paddleocr": "3.7.0",
+    "python-doctr": "1.1.0",
+    "tesseract": "tesseract 5.5.4"
+  },
+  "receipts": 361,
+  "failures": 0,
+  "retry_rate": 0.8199445983379502,
+  "with_retry": {
+    "receipts": 361,
+    "items": {
+      "tp": 0,
+      "predicted": 1091,
+      "truth": 0
+    },
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0,
+    "price_accuracy": 0.0,
+    "total_accuracy": 0.9113573407202216,
+    "reconciliation_pass_rate": 0.1883656509695291
+  },
+  "without_retry": {
+    "receipts": 361,
+    "items": {
+      "tp": 0,
+      "predicted": 1091,
+      "truth": 0
+    },
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0,
+    "price_accuracy": 0.0,
+    "total_accuracy": 0.9113573407202216,
+    "reconciliation_pass_rate": 0.18005540166204986
+  },
+  "latency_ms": {
+    "ocr": {
+      "p50": 3105,
+      "p95": 4399
+    },
+    "llm": {
+      "p50": 20045,
+      "p95": 49101
+    },
+    "llm_first_attempt": {
+      "p50": 11300,
+      "p95": 24612
+    },
+    "end_to_end": {
+      "p50": 23245,
+      "p95": 53134
+    },
+    "end_to_end_first_attempt": {
+      "p50": 14445,
+      "p95": 29379
+    }
+  }
+}

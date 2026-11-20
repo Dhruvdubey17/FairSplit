@@ -35,9 +35,15 @@ Every number here is generated from a file in `eval/results/` by `make eval` (or
 | paddle | qwen/qwen3.8-27b |  | 90.7% | 89.6% | 88.7% | 92.7% | 98.3% | 96.8% | 88.0% | 22.0% | 16.3 s | 36.6 s |
 | paddle | qwen3:4b |  | 66.7% | 59.2% | 63.7% | 69.9% | 82.7% | 86.3% | 42.0% | 75.0% | 32.3 s | 77.2 s |
 
-### SROIE (totals only: it has no line-item labels)
+### Photo to receipt through the API (1600 px JPEG, as the app uploads it)
 
 TBD
+
+### SROIE (totals only: it has no line-item labels)
+
+| OCR | Model | Receipts | Total acc. | p50 |
+|---|---|---|---|---|
+| doctr | qwen3:4b | 361 | 91.1% | 23.2 s |
 
 ### Own receipts
 
@@ -53,3 +59,4 @@ Newest last. Each entry names the result files it compares.
 3. 2026-11-19, reconcile rule change. The line check now allows a unit price worked out from the line total to be off by half a unit per item. Runs from here on retry less often, so compare their retry rate and latency only with each other, not with the baselines. "F1 no retry" does not depend on this rule.
 4. 2026-11-19, prompt: leave out zero-priced sub-lines (`cord__doctr__qwen-qwen3.8-27b__prompt-sublines`). About a third of the 27B model's extra items were toppings or set parts priced 0. One prompt rule asked the model to leave them out. Zero-priced items in its answers went from 14 to 12, and F1 no retry went from 87.8% to 88.2%, one item. That is too small to tell apart from run-to-run variation without a repeat run, so the prompt was reverted.
 5. 2026-11-19, crash found by the eval. The first run without preprocessing stopped at receipt 61: on a retry the model returned a discount with more than 28 digits, and `Decimal` raised an error the pipeline did not catch. Amounts over 15 digits now count as "not an amount". The restarted run then hit Groq's free-tier cap of 200,000 tokens per day, which this day's runs had used up. It runs again once the quota is back.
+6. 2026-11-20, SROIE baseline with the local model (`sroie__doctr__qwen3-4b`). 361 receipts, 91.1% total accuracy with or without the retry, 23.2 s p50. Only 18.8% of the extracted receipts reconcile, so 82.0% were retried. The retry changed one total, from one wrong value to another. In 150 of the 293 receipts that do not add up, the items alone already match the total: the prices include GST, and the check adds the printed tax on top. The same run showed that the "checked twice" note was being added to the reconciliation messages as well as the warnings. It is now only a warning. No score reads those messages, so nothing was rescored.

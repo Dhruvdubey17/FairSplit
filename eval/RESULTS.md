@@ -5,6 +5,7 @@ Every number here is generated from a file in `eval/results/` by `make eval` (or
 ## How it is measured
 
 - Dataset: CORD v2 test split (100 Indonesian receipts, `naver-clova-ix/cord-v2`, CC BY 4.0). Ground truth is converted to the FairSplit schema in whole rupiah.
+- SROIE: the test split of `jsdnrs/ICDAR2019-SROIE` (CC BY 4.0), 361 Malaysian receipts: the original 347 plus 14 whose labels the original release left out. Its labels have no line items, so only total accuracy is scored, with MYR as the currency hint. Two adjustment notes are labelled with a negative total, and the label is kept as printed.
 - An item counts as correct when its normalized name is a fuzzy match (rapidfuzz ratio at least 0.8) and its price is exact. Precision, recall and F1 are micro-averaged over all items.
 - Price accuracy: of the truth items whose name was found, how many have the exact price.
 - Total accuracy: the extracted printed total equals the labelled total.

@@ -15,7 +15,7 @@ DATA = Path(__file__).parent / "data" / "sroie"
 
 
 def to_truth(entities: dict[str, Any]) -> Receipt:
-    # Credit notes print a negative total; the label keeps it, and so does the score.
+    # Two adjustment notes print a negative total; the label keeps it as printed.
     total = entities.get("total")
     return Receipt(
         currency="MYR",

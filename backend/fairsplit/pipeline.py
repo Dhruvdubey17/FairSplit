@@ -116,7 +116,7 @@ class Pipeline:
         if best is None:
             twice = " twice" if retried else ""
             raise ExtractionError(f"The model did not return a usable receipt{twice}: {problem}")
-        notes = _problems(best)
+        notes = list(_problems(best))  # a copy: the retry note is not a failed rule
         if retried:
             notes.append("Checked the receipt twice because the first reading did not add up")
         best.warnings = notes + best.warnings

@@ -109,6 +109,15 @@ def test_a_mismatch_retries_once_with_the_reason() -> None:
     assert outcome.receipt.reconciliation is not None and outcome.receipt.reconciliation.ok
 
 
+def test_the_retry_note_is_a_warning_not_a_failed_rule() -> None:
+    outcome = Pipeline(StubOcr(), FakeProvider([reply(total="18.00"), reply()])).structure(LINES)
+    assert outcome.receipt.reconciliation is not None
+    assert outcome.receipt.reconciliation.ok and outcome.receipt.reconciliation.messages == []
+    assert outcome.receipt.warnings == [
+        "Checked the receipt twice because the first reading did not add up"
+    ]
+
+
 def test_the_retry_only_happens_once_and_the_closer_attempt_wins() -> None:
     far, near = reply(total="30.00"), reply(total="17.00")
     outcome = Pipeline(StubOcr(), FakeProvider([far, near, reply()])).structure(LINES)

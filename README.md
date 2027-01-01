@@ -19,7 +19,8 @@ Measured on the 100 receipts of the CORD v2 test set with doctr OCR and `qwen/qw
 - Latency is OCR plus model time on an Apple M3, before the API overhead. For the hosted model it includes waits for Groq's free-tier rate limits.
 - Through the API, the way the app sends a photo (a 1600 px JPEG), 20 CORD receipts took 7.5 s at p50 and 26.0 s at p95 from upload to answer, with no errors. OCR was 1.0 s of the p50.
 - The retry helps: one extra model call when a receipt does not add up raises item F1 from 87.8% to 88.8% with the default setup.
-- SROIE, 361 Malaysian receipts scored on the total only: 91.1% total accuracy with doctr and the local qwen3:4b. The default hosted model on SROIE is TBD.
+- SROIE, Malaysian receipts scored on the total only: 97.3% total accuracy with the default setup on the first 73 test receipts (the daily request cap stopped the run there), against 93.2% for the local qwen3:4b on the same receipts and 91.1% on all 361.
+- Preprocessing the photo before OCR is worth it: without it, item F1 drops to 87.2% and total accuracy to 93.7% on CORD.
 - 40 synthetic receipts in eight countries' styles (US, UK, Germany, India, Singapore, Japan, Canada, Mexico), made by `eval/synth.py` to cover tax and currency conventions the public sets do not: 100.0% item F1 and 97.5% total accuracy with the default setup. They are cleaner than real photos, so this shows the conventions are handled, not real-world accuracy.
 - Own receipts: TBD.
 - Real groups using it: TBD (counted by `/stats`).

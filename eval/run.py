@@ -159,7 +159,7 @@ def run(args: argparse.Namespace) -> None:
     provider = get_provider(settings)
     pipeline = Pipeline(_NoOcr(), provider, retry=not args.no_retry)
     ocr = CachedOcr(args.ocr, not args.no_preprocess)
-    samples = list(datasets()[args.dataset]())[: args.limit]
+    samples = list(datasets()[args.dataset]())[args.start : args.limit]
     final: list[tuple[Receipt | None, Receipt]] = []
     first: list[tuple[Receipt | None, Receipt]] = []
     ocr_ms, llm_ms, first_ms, e2e_ms, e2e_first_ms = [], [], [], [], []
@@ -294,6 +294,7 @@ def main() -> None:
     parser.add_argument("--ocr", default="paddle")
     parser.add_argument("--model", default=Settings().llm_model)
     parser.add_argument("--limit", type=int)
+    parser.add_argument("--start", type=int, default=0, help="skip the first N receipts")
     parser.add_argument("--tag", help="label for a prompt or preprocessing experiment")
     parser.add_argument("--no-preprocess", action="store_true")
     parser.add_argument("--no-retry", action="store_true")

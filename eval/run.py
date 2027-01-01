@@ -55,9 +55,9 @@ def wait_for_quota(provider: Any, sleep: Callable[[float], None] = time.sleep) -
 
 
 def datasets() -> dict[str, Callable[[], Iterator[Sample]]]:
-    from eval import cord, own, sroie
+    from eval import cord, own, sroie, synth
 
-    return {"cord": cord.load, "sroie": sroie.load, "own": own.load}
+    return {"cord": cord.load, "sroie": sroie.load, "own": own.load, "synth": synth.load}
 
 
 def environment(settings: Settings) -> dict[str, str]:
@@ -290,7 +290,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawTextHelpFormatter
     )
-    parser.add_argument("--dataset", default="cord", choices=["cord", "sroie", "own"])
+    parser.add_argument("--dataset", default="cord", choices=["cord", "sroie", "own", "synth"])
     parser.add_argument("--ocr", default="paddle")
     parser.add_argument("--model", default=Settings().llm_model)
     parser.add_argument("--limit", type=int)

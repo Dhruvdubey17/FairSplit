@@ -115,6 +115,8 @@ def generated() -> str:
             latency_table(),
             "### SROIE (totals only: it has no line-item labels)",
             sroie_table(),
+            "### Synthetic receipts (40 photos in 8 countries' styles, made by `eval/synth.py`)",
+            pipeline_table("synth"),
             "### Own receipts",
             pipeline_table("own"),
         ]

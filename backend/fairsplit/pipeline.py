@@ -10,7 +10,7 @@ import numpy as np
 from pydantic import ValidationError
 
 from fairsplit.llm.base import LlmError, LlmProvider
-from fairsplit.money import exponent_for, parse_amount
+from fairsplit.money import exponent_for, format_amount, parse_amount
 from fairsplit.ocr.base import OcrEngine, OcrLine
 from fairsplit.preprocess import preprocess
 from fairsplit.prompt import SYSTEM, retry_prompt, user_prompt
@@ -142,8 +142,25 @@ class Pipeline:
             receipt = to_receipt(Extraction.model_validate_json(raw), currency)
         except (ValidationError, ValueError) as e:
             return None, raw, f"The answer was not valid JSON for the schema ({str(e)[:200]})"
-        receipt.reconciliation = reconcile(receipt)
-        return receipt, raw, ""
+        return _tax_included(receipt), raw, ""
+
+
+def _tax_included(receipt: Receipt) -> Receipt:
+    """Reconciles the receipt. When it adds up only without the printed tax, as with GST or
+    VAT already in the prices, drops the tax so nobody pays it twice."""
+    receipt.reconciliation = reconcile(receipt)
+    if receipt.reconciliation.ok or not receipt.tax:
+        return receipt
+    included = receipt.model_copy(update={"tax": 0})
+    included.reconciliation = reconcile(included)
+    if not included.reconciliation.ok:
+        return receipt
+    printed = format_amount(receipt.tax, receipt.currency_exponent)
+    included.warnings = [
+        *receipt.warnings,
+        f"Prices already include the printed tax of {printed}, so it is not added again",
+    ]
+    return included
 
 
 def _ok(receipt: Receipt) -> bool:

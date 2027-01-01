@@ -171,3 +171,19 @@ def test_an_unreachable_model_is_not_reported_as_bad_json() -> None:
 def test_a_retry_that_cannot_reach_the_model_keeps_the_first_answer() -> None:
     outcome = Pipeline(StubOcr(), FakeProvider([reply(total="18.00")])).structure(LINES)
     assert outcome.retried and outcome.receipt.total == 1800
+
+
+def test_prices_that_already_include_the_printed_tax_do_not_count_it_twice() -> None:
+    llm = FakeProvider([reply(tax="1.51")])  # items 16.00 = total 16.00, tax printed inside
+    outcome = Pipeline(StubOcr(), llm).structure(LINES)
+    assert len(llm.calls) == 1
+    assert outcome.receipt.tax == 0
+    assert outcome.receipt.reconciliation is not None and outcome.receipt.reconciliation.ok
+    assert any("include" in w and "1.51" in w for w in outcome.receipt.warnings)
+
+
+def test_tax_on_top_is_kept() -> None:
+    llm = FakeProvider([reply(tax="1.51", total="17.51")])
+    outcome = Pipeline(StubOcr(), llm).structure(LINES)
+    assert outcome.receipt.tax == 151
+    assert outcome.receipt.warnings == []

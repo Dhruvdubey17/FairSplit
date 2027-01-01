@@ -2,7 +2,7 @@
 
 /** Parse "12.50", "12,5" or "1.234,56". Returns null for text that is not a positive amount. */
 export function parseMoneyInput(text: string, exponent: number): number | null {
-  if (text.includes("-")) return null;
+  if (/[-−]/.test(text)) return null;
   const cleaned = text.replace(/[^\d.,]/g, "");
   if (!/\d/.test(cleaned)) return null;
   let whole = cleaned;
@@ -23,7 +23,7 @@ export function parseMoneyInput(text: string, exponent: number): number | null {
 
 /** 123456 at exponent 2 is "1,234.56". */
 export function formatMoney(minor: number, exponent: number): string {
-  const sign = minor < 0 ? "-" : "";
+  const sign = minor < 0 ? "−" : ""; // U+2212, the same width as a digit in tabular figures
   const digits = String(Math.abs(minor)).padStart(exponent + 1, "0");
   const whole = digits.slice(0, digits.length - exponent).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
   return exponent > 0 ? `${sign}${whole}.${digits.slice(-exponent)}` : `${sign}${whole}`;

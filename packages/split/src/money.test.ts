@@ -23,6 +23,7 @@ describe("parseMoneyInput", () => {
     expect(parseMoneyInput("", 2)).toBeNull();
     expect(parseMoneyInput("abc", 2)).toBeNull();
     expect(parseMoneyInput("-5", 2)).toBeNull();
+    expect(parseMoneyInput("−5", 2)).toBeNull();
   });
 });
 
@@ -31,7 +32,7 @@ describe("formatMoney", () => {
     expect(formatMoney(123456, 2)).toBe("1,234.56");
     expect(formatMoney(5, 2)).toBe("0.05");
     expect(formatMoney(45000, 0)).toBe("45,000");
-    expect(formatMoney(-1250, 2)).toBe("-12.50");
+    expect(formatMoney(-1250, 2)).toBe("−12.50"); // a true minus, not a hyphen
     expect(formatMoney(0, 3)).toBe("0.000");
   });
 

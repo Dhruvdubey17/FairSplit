@@ -2,7 +2,7 @@ import { formatMoney, reconcile, type PersonTotal } from "@fairsplit/split";
 import { setStringAsync } from "expo-clipboard";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { ScrollView, Share, StyleSheet, Text, View } from "react-native";
+import { ScrollView, Share, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { ActionBar, PrimaryButton, QuietButton } from "../components/Buttons";
 import { Chip } from "../components/Chip";
 import { sendEvent } from "../lib/api";
@@ -25,6 +25,7 @@ export default function Summary() {
   const { draft, start } = useSplit();
   const { receipt, people, assignments, tip } = draft;
   const [copied, setCopied] = useState(false);
+  const { width } = useWindowDimensions();
   const result = receipt ? splitReceipt(receipt, people, assignments, tip) : null;
   const done = result?.ok ? result : null;
 
@@ -68,6 +69,11 @@ export default function Summary() {
   const asPrinted = done.total - tipTotal + receipt.tip;
   // Every person gets the same columns: any charge somebody pays, so the figures line up.
   const columns = COLUMNS.filter(([label, value]) => label === "Items" || done.people.some((r) => value(r) !== 0));
+  // One size for every figure, from the widest one, so no single amount shrinks on its own.
+  // Tabular digits are about 0.6 em wide; each column loses 12 pt to its padding and rule.
+  const longest = Math.max(...done.people.flatMap((r) => columns.map(([, value]) => money(value(r)).length)));
+  const columnWidth = (width - 2 * space.lg) / columns.length - 12;
+  const figureSize = Math.max(11, Math.min(15, Math.floor(columnWidth / (0.6 * longest))));
   const printedDiffers = receipt.total !== null && receipt.total !== asPrinted;
   const tipAdded = tipTotal !== receipt.tip;
 
@@ -118,7 +124,7 @@ export default function Summary() {
                     <Text style={type.caption} numberOfLines={1}>
                       {label}
                     </Text>
-                    <Text style={[type.money, { fontSize: 15 }]} numberOfLines={1} adjustsFontSizeToFit>
+                    <Text style={[type.money, { fontSize: figureSize, lineHeight: figureSize + 5 }]} numberOfLines={1}>
                       {money(v)}
                     </Text>
                   </View>

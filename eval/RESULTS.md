@@ -47,6 +47,12 @@ Every number here is generated from a file in `eval/results/` by `make eval` (or
 |---|---|---|---|---|
 | doctr | qwen3:4b | 361 | 91.1% | 23.2 s |
 
+### Synthetic receipts (40 photos in 8 countries' styles, made by `eval/synth.py`)
+
+| OCR | Model | Variant | Item F1 | F1 no retry | Precision | Recall | Price acc. | Total acc. | Reconciles | Retried | p50 | p95 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| doctr | qwen/qwen3.8-27b |  | 100.0% | 97.9% | 100.0% | 100.0% | 100.0% | 97.5% | 97.5% | 7.5% | 15.0 s | 29.0 s |
+
 ### Own receipts
 
 TBD
@@ -62,3 +68,5 @@ Newest last. Each entry names the result files it compares.
 4. 2026-11-19, prompt: leave out zero-priced sub-lines (`cord__doctr__qwen-qwen3.8-27b__prompt-sublines`). About a third of the 27B model's extra items were toppings or set parts priced 0. One prompt rule asked the model to leave them out. Zero-priced items in its answers went from 14 to 12, and F1 no retry went from 87.8% to 88.2%, one item. That is too small to tell apart from run-to-run variation without a repeat run, so the prompt was reverted.
 5. 2026-11-19, crash found by the eval. The first run without preprocessing stopped at receipt 61: on a retry the model returned a discount with more than 28 digits, and `Decimal` raised an error the pipeline did not catch. Amounts over 15 digits now count as "not an amount". The restarted run then hit Groq's free-tier cap of 200,000 tokens per day, which this day's runs had used up. It runs again once the quota is back.
 6. 2026-11-20, SROIE baseline with the local model (`sroie__doctr__qwen3-4b`). 361 receipts, 91.1% total accuracy with or without the retry, 23.2 s p50. Only 18.8% of the extracted receipts reconcile, so 82.0% were retried. The retry changed one total, from one wrong value to another. In 150 of the 293 receipts that do not add up, the items alone already match the total: the prices include GST, and the check adds the printed tax on top. The same run showed that the "checked twice" note was being added to the reconciliation messages as well as the warnings. It is now only a warning. No score reads those messages, so nothing was rescored.
+7. 2027-01-01, tax already in the prices. When a receipt adds up only without the printed tax, the pipeline now sets the tax to 0 and adds a warning, instead of flagging a mismatch and retrying. Replayed on the saved first answers of `sroie__doctr__qwen3-4b`, receipts that reconcile went from 65 to 153 of 361, and none of the newly passing ones has a wrong total. On the saved CORD answers of the 27B model it changed one receipt, cord-000, whose label also has its tax inside the total. No metric reads the tax field, so only the retry rate and reconciliation rate move. Runs from here on use this rule.
+8. 2027-01-01, synthetic receipts (`synth__doctr__qwen-qwen3.8-27b`). 40 photos made by `eval/synth.py`, five in each of eight styles: US sales tax with printed tips and decoy suggested-tip lines, UK VAT inside the prices with a service charge, German, Japanese and Mexican tax inside the prices, Indian CGST and SGST, Singapore service charge plus GST, Canadian GST and PST. One photo per style is harder (more tilt, blur and shadow). Item F1 100.0% with the retry and 97.9% without, 97.5% total accuracy, 7.5% retried. The one wrong total is `synth-sg-5`, a hard photo where the model found no total. The tax rule from entry 7 fired on every German, Japanese and Mexican receipt whose tax the model read. These are printed in clean system fonts, so they are easier than real photos: read this as "the pipeline handles these tax and currency conventions", not as accuracy on real receipts.

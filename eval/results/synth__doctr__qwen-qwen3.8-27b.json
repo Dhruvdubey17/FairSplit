@@ -1,0 +1,73 @@
+{
+  "dataset": "synth",
+  "ocr": "doctr",
+  "model": "qwen/qwen3.8-27b",
+  "provider": "openai",
+  "base_url": "https://api.groq.com/openai/v1",
+  "tag": "",
+  "preprocess": true,
+  "currency_hint": true,
+  "date": "2027-01-01",
+  "env": {
+    "chip": "Apple M3",
+    "os": "macOS 26.1",
+    "python": "3.12.13",
+    "ollama": "unreachable",
+    "paddleocr": "not installed",
+    "python-doctr": "1.1.0",
+    "tesseract": "tesseract 5.5.4"
+  },
+  "receipts": 40,
+  "failures": 0,
+  "retry_rate": 0.075,
+  "with_retry": {
+    "receipts": 40,
+    "items": {
+      "tp": 240,
+      "predicted": 240,
+      "truth": 240
+    },
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "price_accuracy": 1.0,
+    "total_accuracy": 0.975,
+    "reconciliation_pass_rate": 0.975
+  },
+  "without_retry": {
+    "receipts": 40,
+    "items": {
+      "tp": 235,
+      "predicted": 240,
+      "truth": 240
+    },
+    "precision": 0.9791666666666666,
+    "recall": 0.9791666666666666,
+    "f1": 0.9791666666666666,
+    "price_accuracy": 0.9791666666666666,
+    "total_accuracy": 0.95,
+    "reconciliation_pass_rate": 0.925
+  },
+  "latency_ms": {
+    "ocr": {
+      "p50": 1729,
+      "p95": 2230
+    },
+    "llm": {
+      "p50": 13065,
+      "p95": 27607
+    },
+    "llm_first_attempt": {
+      "p50": 13065,
+      "p95": 20658
+    },
+    "end_to_end": {
+      "p50": 15010,
+      "p95": 28960
+    },
+    "end_to_end_first_attempt": {
+      "p50": 15010,
+      "p95": 22075
+    }
+  }
+}

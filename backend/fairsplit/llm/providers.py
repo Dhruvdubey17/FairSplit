@@ -30,7 +30,7 @@ class OllamaProvider:
             "think": False,
             "options": {"temperature": 0, "num_predict": MAX_TOKENS},
         }
-        data = _post(self.client, "/api/chat", body, {})
+        data = _post(self.client, "/api/chat", body, {}).json()
         try:
             return str(data["message"]["content"])
         except (KeyError, TypeError) as e:
@@ -52,6 +52,9 @@ class OpenAICompatibleProvider:
     ):
         self.model = model
         self.api_key = api_key
+        # From the rate-limit header of the last reply, so a long eval can pause before a
+        # daily cap instead of failing halfway through a receipt's retry.
+        self.requests_left: int | None = None
         self.client = client or httpx.Client(base_url=base_url, timeout=timeout)
 
     def extract(self, system: str, user: str, schema: dict[str, Any]) -> str:
@@ -66,14 +69,19 @@ class OpenAICompatibleProvider:
             "max_tokens": MAX_TOKENS,
         }
         headers = {"Authorization": f"Bearer {self.api_key}"} if self.api_key else {}
-        data = _post(self.client, "chat/completions", body, headers)
+        response = _post(self.client, "chat/completions", body, headers)
+        left = response.headers.get("x-ratelimit-remaining-requests", "")
+        self.requests_left = int(left) if left.isdigit() else None
+        data = response.json()
         try:
             return str(data["choices"][0]["message"]["content"])
         except (KeyError, IndexError, TypeError) as e:
             raise LlmError(f"Unexpected reply: {str(data)[:200]}") from e
 
 
-def _post(client: httpx.Client, path: str, body: dict[str, Any], headers: dict[str, str]) -> Any:
+def _post(
+    client: httpx.Client, path: str, body: dict[str, Any], headers: dict[str, str]
+) -> httpx.Response:
     try:
         for attempt in range(1, RATE_LIMIT_TRIES + 1):
             response = client.post(path, json=body, headers=headers)
@@ -81,7 +89,7 @@ def _post(client: httpx.Client, path: str, body: dict[str, Any], headers: dict[s
                 break
             time.sleep(_retry_after(response))
         response.raise_for_status()
-        return response.json()
+        return response
     except httpx.HTTPError as e:
         raise LlmError(f"LLM request failed: {e}") from e
 

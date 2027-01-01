@@ -97,3 +97,15 @@ def test_a_retry_after_date_falls_back_to_a_short_wait(monkeypatch: pytest.Monke
     c = httpx.Client(base_url="https://free.example/v1/", transport=httpx.MockTransport(handle))
     assert OpenAICompatibleProvider("u", "m", "k", 1.0, client=c).extract("s", "u", SCHEMA) == "{}"
     assert waits == [5.0]
+
+
+def test_openai_compatible_keeps_the_requests_left_today() -> None:
+    def handle(request: httpx.Request) -> httpx.Response:
+        reply = {"choices": [{"message": {"content": "{}"}}]}
+        return httpx.Response(200, json=reply, headers={"x-ratelimit-remaining-requests": "7"})
+
+    c = httpx.Client(base_url="https://free.example/v1/", transport=httpx.MockTransport(handle))
+    provider = OpenAICompatibleProvider("unused", "m", "k", 1.0, client=c)
+    assert provider.requests_left is None
+    provider.extract("sys", "user", SCHEMA)
+    assert provider.requests_left == 7

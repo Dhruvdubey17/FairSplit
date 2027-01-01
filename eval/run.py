@@ -39,6 +39,19 @@ CACHE = ROOT / "data" / "ocr_cache"
 PREDICTIONS = ROOT / "data" / "predictions"
 
 Sample = tuple[str, bytes, Receipt]
+# Groq's free tier refills one request every 14.4 minutes, and a receipt can need two.
+QUOTA_PAUSE_S = 1800
+UNREACHABLE_PAUSE_S = 900
+UNREACHABLE_TRIES = 12
+
+
+def wait_for_quota(provider: Any, sleep: Callable[[float], None] = time.sleep) -> None:
+    """Pause while the provider's daily request cap cannot fit a receipt and its retry."""
+    left = getattr(provider, "requests_left", None)
+    if left is not None and left < 2:
+        print(f"\n{left} requests left today, pausing {QUOTA_PAUSE_S // 60} min", flush=True)
+        sleep(QUOTA_PAUSE_S)
+        provider.requests_left = None  # unknown until the next reply
 
 
 def datasets() -> dict[str, Callable[[], Iterator[Sample]]]:
@@ -143,7 +156,8 @@ def ocr_only(dataset: str, engines: list[str], limit: int | None, use_preprocess
 
 def run(args: argparse.Namespace) -> None:
     settings = Settings(llm_model=args.model, retry=True)
-    pipeline = Pipeline(_NoOcr(), get_provider(settings), retry=not args.no_retry)
+    provider = get_provider(settings)
+    pipeline = Pipeline(_NoOcr(), provider, retry=not args.no_retry)
     ocr = CachedOcr(args.ocr, not args.no_preprocess)
     samples = list(datasets()[args.dataset]())[: args.limit]
     final: list[tuple[Receipt | None, Receipt]] = []
@@ -157,19 +171,27 @@ def run(args: argparse.Namespace) -> None:
         for n, (sample_id, image, truth) in enumerate(samples, start=1):
             lines, o_ms = ocr.read(sample_id, image)
             hint = truth.currency if args.currency_hint else None
-            start = time.perf_counter()
-            try:
-                outcome = pipeline.structure(lines, hint)
-                pred, pred_first = outcome.receipt, outcome.first
-                retried += outcome.retried
-                f_ms = outcome.first_ms
-            except ModelUnreachable as e:
-                # A dropped network or a spent quota says nothing about the receipt.
-                raise SystemExit(f"\nStopped at {sample_id}, no result written: {e}") from e
-            except ExtractionError:
-                pred = pred_first = None
-                failures += 1
-                f_ms = 0
+            for tries in range(1, UNREACHABLE_TRIES + 1):
+                if args.wait:
+                    wait_for_quota(provider)
+                start = time.perf_counter()
+                try:
+                    outcome = pipeline.structure(lines, hint)
+                    pred, pred_first = outcome.receipt, outcome.first
+                    retried += outcome.retried
+                    f_ms = outcome.first_ms
+                except ModelUnreachable as e:
+                    # A dropped network or a spent quota says nothing about the receipt.
+                    if not args.wait or tries == UNREACHABLE_TRIES:
+                        raise SystemExit(f"\nStopped at {sample_id}, no result written: {e}") from e
+                    print(f"\n{sample_id}: {e}. Trying again in {UNREACHABLE_PAUSE_S // 60} min")
+                    time.sleep(UNREACHABLE_PAUSE_S)
+                    continue
+                except ExtractionError:
+                    pred = pred_first = None
+                    failures += 1
+                    f_ms = 0
+                break
             l_ms = round((time.perf_counter() - start) * 1000)
             final.append((pred, truth))
             first.append((pred_first, truth))
@@ -275,6 +297,11 @@ def main() -> None:
     parser.add_argument("--tag", help="label for a prompt or preprocessing experiment")
     parser.add_argument("--no-preprocess", action="store_true")
     parser.add_argument("--no-retry", action="store_true")
+    parser.add_argument(
+        "--wait",
+        action="store_true",
+        help="pause on a daily request cap or a lost connection instead of stopping",
+    )
     parser.add_argument(
         "--no-currency-hint",
         dest="currency_hint",

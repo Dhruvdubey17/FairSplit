@@ -20,7 +20,6 @@ from pathlib import Path
 
 import cv2
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont
 
 from fairsplit.money import exponent_for
 from fairsplit.schema import Item, Receipt
@@ -385,6 +384,8 @@ def compose(style: Style, rng: random.Random, width: int) -> tuple[list[tuple[st
 
 def render(lines: list[tuple[str, str]], width: int, rng: random.Random) -> np.ndarray:
     """A thermal print: grey ink on off-white paper, faded in places."""
+    from PIL import Image, ImageDraw, ImageFont  # only for making photos, not for the tests
+
     fonts = [f for f in FONTS if Path(f).exists()]
     if not fonts:
         raise SystemExit("No monospace system font found; eval.synth needs macOS fonts")

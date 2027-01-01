@@ -1,5 +1,7 @@
 # FairSplit
 
+[![CI](https://github.com/Dhruvdubey17/FairSplit/actions/workflows/ci.yml/badge.svg)](https://github.com/Dhruvdubey17/FairSplit/actions/workflows/ci.yml)
+
 Snap a group dinner receipt, tap who ate what, and everyone gets their exact share including tax and tip.
 
 Demo GIF: TBD

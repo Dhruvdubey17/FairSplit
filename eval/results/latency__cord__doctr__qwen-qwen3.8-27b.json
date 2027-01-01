@@ -1,0 +1,34 @@
+{
+  "dataset": "cord",
+  "ocr": "doctr",
+  "model": "qwen/qwen3.8-27b",
+  "provider": "openai",
+  "base_url": "https://api.groq.com/openai/v1",
+  "upload_long_edge_px": 1600,
+  "date": "2027-01-01",
+  "env": {
+    "chip": "Apple M3",
+    "os": "macOS 26.1",
+    "python": "3.12.13",
+    "ollama": "unreachable",
+    "paddleocr": "not installed",
+    "python-doctr": "1.1.0",
+    "tesseract": "tesseract 5.5.4"
+  },
+  "receipts": 20,
+  "errors": 0,
+  "latency_ms": {
+    "client": {
+      "p50": 7484,
+      "p95": 25984
+    },
+    "ocr": {
+      "p50": 1033,
+      "p95": 1497
+    },
+    "llm": {
+      "p50": 6538,
+      "p95": 24640
+    }
+  }
+}

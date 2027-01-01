@@ -16,7 +16,8 @@ Measured on the 100 receipts of the CORD v2 test set with doctr OCR and `qwen/qw
 | paddle + qwen3.8-27b (hosted) | 90.7% | 98.3% | 96.8% | 88.0% | 16.3 s | 36.6 s |
 | doctr + qwen3:4b (local, Ollama) | 67.8% | 82.5% | 85.3% | 43.0% | 19.3 s | 72.1 s |
 
-- Latency is OCR plus model time on an Apple M3, before the API overhead. For the hosted model it includes waits for Groq's free-tier rate limits. The photo-to-receipt benchmark through the API is TBD.
+- Latency is OCR plus model time on an Apple M3, before the API overhead. For the hosted model it includes waits for Groq's free-tier rate limits.
+- Through the API, the way the app sends a photo (a 1600 px JPEG), 20 CORD receipts took 7.5 s at p50 and 26.0 s at p95 from upload to answer, with no errors. OCR was 1.0 s of the p50.
 - The retry helps: one extra model call when a receipt does not add up raises item F1 from 87.8% to 88.8% with the default setup.
 - SROIE, 361 Malaysian receipts scored on the total only: 91.1% total accuracy with doctr and the local qwen3:4b. The default hosted model on SROIE is TBD.
 - Own receipts: TBD.
@@ -68,11 +69,11 @@ server:  decode -> preprocess -> OCR -> model -> validate -> reconcile -> retry 
 ## Limitations
 
 - With the default settings, the receipt's OCR text is sent to Groq. The photo stays on your server. Use the Ollama settings to keep everything local, at lower accuracy.
-- Groq's free tier allows 200,000 tokens and 1,000 requests a day for this model, shared by everyone using one server. One CORD receipt's prompt measured 683 tokens before the answer, and a retry sends a second, longer prompt.
+- Groq's free tier allows 100 requests a day and 8,000 tokens a minute for this model (its rate-limit headers, January 2027), shared by everyone using one server. A receipt that does not add up the first time uses two requests. One CORD receipt's prompt measured 683 tokens before the answer, and a retry sends a second, longer prompt.
 - The server reads one receipt at a time, because the OCR models are not thread safe.
 - The phone and the server must be on the same network. There is no offline mode and no on-device OCR, which would need a custom build instead of Expo Go.
 - Accuracy is measured on Indonesian (CORD) and Malaysian (SROIE) receipts. Results on other receipt styles are TBD until the own-receipts set is labelled.
-- Prices that already include tax, as on receipts with GST or VAT, fail the check because the printed tax gets added on top. The review screen flags the difference, and clearing the tax field fixes it. On SROIE this was 150 of 361 receipts.
+- Prices that already include tax, as with GST or VAT, are spotted from the numbers alone: when a receipt adds up only without the printed tax, the server sets the tax to 0 and the review screen says why. A misread that happens to fit that pattern would drop a real tax, so the warning stays visible.
 - 16 of the 100 CORD ground-truth labels do not pass the reconciliation rules themselves, so some correct readings get flagged for review.
 - Recent splits are stored on the phone only. There are no accounts or sync.
 

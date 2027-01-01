@@ -37,7 +37,9 @@ Every number here is generated from a file in `eval/results/` by `make eval` (or
 
 ### Photo to receipt through the API (1600 px JPEG, as the app uploads it)
 
-TBD
+| OCR | Model | Receipts | Errors | p50 | p95 | OCR p50 | LLM p50 |
+|---|---|---|---|---|---|---|---|
+| doctr | qwen/qwen3.8-27b | 20 | 0 | 7.5 s | 26.0 s | 1.0 s | 6.5 s |
 
 ### SROIE (totals only: it has no line-item labels)
 

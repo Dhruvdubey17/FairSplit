@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
-import { Share } from "react-native";
+import { Share, StyleSheet } from "react-native";
 import Summary from "../app/summary";
 import { withDraft } from "../test/fixtures";
 
@@ -32,6 +32,14 @@ describe("Summary", () => {
     const all = { i1: { a: 1 }, i2: { a: 1 }, i3: { a: 1 } };
     await render(<Summary />, { wrapper: withDraft({ id: "s4", assignments: all }) });
     expect(screen.getByLabelText(/^Bo owes 0\. Items 0, Tax 0$/)).toBeTruthy();
+  });
+
+  it("sizes every figure together, so one long amount does not shrink on its own", async () => {
+    await render(<Summary />, { wrapper: withDraft({ id: "s5", assignments: assigned }) });
+    const sizes = ["25,000", "2,500", "21,000", "2,100"].map(
+      (figure) => StyleSheet.flatten(screen.getByText(figure).props.style).fontSize,
+    );
+    expect(new Set(sizes).size).toBe(1);
   });
 
   it("shares a plain-text summary", async () => {
